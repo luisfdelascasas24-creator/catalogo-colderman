@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosaico de compresores</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;background:#fff;color:#111}
+select,button{font-size:18px;padding:10px;width:100%;margin:6px 0;box-sizing:border-box}
+canvas{width:100%;border:1px solid #ccc;margin-top:12px}
+</style>
+</head>
+<body>
+<h2>Mosaico de compresores</h2>
+<select id="polea"></select>
+<button id="crear" disabled>Crear mosaicos</button>
+<p id="estado">Cargando catálogo...</p>
+<div id="salida"></div>
+<script>
+const SHEET_ID='1pXIUcd2WNbr29ZWkxOdISj--yTB64vPAxQyfVjOLoQ0';
+const COLS=['Codigo','Producto','Item','Marca','Modelo','Ranuras Polea','Voltaje','Refrigerante','Foto1','Foto2','Foto3','Foto4','Costo','Stock','Categoria'];
+const $=id=>document.getElementById(id);
+let lista=[];
+const ranura=p=>(p['Ranuras Polea']||'Sin dato').toUpperCase().replace(/\s/g,'');
+
+async function cargar(){
+  try{
+    const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1`);
+    const t=await r.text();
+    const filas=JSON.parse(t.substring(47).slice(0,-2)).table.rows;
+    lista=filas.map(f=>{const o={};COLS.forEach((c,i)=>o[c]=f.c[i]&&f.c[i].v!=null?String(f.c[i].v):'');return o;})
+      .filter(p=>p.Codigo && /compresor/i.test(p.Categoria) && p.Foto1);
+    const tipos=[...new Set(lista.map(ranura))].sort();
+    $('polea').innerHTML=tipos.map(x=>`<option value="${x.replace(/"/g,'')}">${x.replace(/</g,'')} (${lista.filter(p=>ranura(p)===x).length})</option>`).join('');
+    if(tipos.includes('7PK')) $('polea').value='7PK';
+    $('crear').disabled=false;
+    $('estado').textContent=`${lista.length} compresores con foto.`;
+  }catch(e){$('estado').textContent='No se pudo cargar el catálogo: '+e.message;}
+}
+
+function imagen(url){
+  return new Promise(ok=>{
+    if(!url||url==='null') return ok(null);
+    const i=new Image();
+    i.crossOrigin='anonymous';
+    i.onload=()=>ok(i); i.onerror=()=>ok(null);
+    i.src=`https://images.weserv.nl/?url=${encodeURIComponent(url)}&output=jpg&bg=white&w=300&h=300&fit=contain&cbg=white`;
+  });
+}
+
+async function crear(){
+  $('crear').disabled=true; $('salida').innerHTML='';
+  const sel=lista.filter(p=>ranura(p)===$('polea').value);
+  const POR=6, total=Math.ceil(sel.length/POR);
+  for(let h=0;h<total;h++){
+    $('estado').textContent=`Creando mosaico ${h+1} de ${total}...`;
+    const grupo=sel.slice(h*POR,(h+1)*POR);
+    const c=document.createElement('canvas');
+    c.width=1200; c.height=grupo.length*340;
+    const x=c.getContext('2d');
+    x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    for(let n=0;n<grupo.length;n++){
+      const p=grupo[n], y=n*340;
+      x.fillStyle='#111'; x.fillRect(0,y,1200,40);
+      x.fillStyle='#fff'; x.font='bold 24px sans-serif';
+      x.fillText(`${p.Codigo}  ${p.Item||p.Modelo}  ${ranura(p)}  ${p.Voltaje}`,10,y+28,1180);
+      const fotos=await Promise.all([p.Foto1,p.Foto2,p.Foto3,p.Foto4].map(imagen));
+      fotos.forEach((im,k)=>{ if(im) x.drawImage(im,k*300,y+40,300,300); });
+    }
+    const b=document.createElement('button');
+    b.textContent=`Descargar mosaico ${h+1}`;
+    b.onclick=()=>c.toBlob(blob=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`mosaico-${$('polea').value.replace(/[^A-Za-z0-9]/g,'')}-${h+1}.jpg`;
+      a.click();
+    },'image/jpeg',0.9);
+    $('salida').append(c,b);
+  }
+  $('estado').textContent=`Listo: ${total} mosaico(s).`;
+  $('crear').disabled=false;
+}
+$('crear').onclick=crear;
+cargar();
+</script>
+</body>
+</html>
