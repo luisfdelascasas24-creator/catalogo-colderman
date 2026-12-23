@@ -801,7 +801,7 @@ const cotVacia = () => ({ items: [], cliente: null, rid: '', done: null });
 let cot = Object.assign(cotVacia(), lsGet('cot', {}));
 const saveCot = () => lsSet('cot', cot);
 const cotActiva = () => !!(CFG.webAppUrl && lsGet('clave', ''));
-function neto(it) { return it.iva === 'inc' ? it.precio / 1.19 : it.precio; }
+function neto(it) { return Math.round(it.iva === 'inc' ? it.precio / 1.19 : it.precio); } // siempre pesos enteros
 function totalesCot() {
   const n = cot.items.reduce((a, it) => a + neto(it) * it.cantidad, 0);
   return { neto: Math.round(n), iva: Math.round(n * 0.19), total: Math.round(n * 1.19) };
@@ -848,8 +848,8 @@ function renderCot() {
   if (cot.done) {
     const d = cot.done;
     body.innerHTML = `<div class="cot"><div class="ok-big"><div>✅ Cotización creada en Bsale</div><div class="n">N° ${esc(d.numero)}</div><div style="color:var(--ink-soft);margin-top:4px">Total ${clp(d.total)} · ${esc(cot.cliente ? cot.cliente.nombre : '')}</div></div>
-      <div class="cot-form">${d.pdf ? `<a class="btn-sec" style="text-align:center;text-decoration:none;display:block" href="${esc(d.pdf)}" target="_blank" rel="noopener">📄 Ver PDF</a>` : ''}
-      ${d.url ? `<button class="btn-copy" onclick="cotCompartir()">📤 Compartir link</button>` : ''}
+      <div class="cot-form">${d.pdf ? `<a class="btn-copy" style="text-decoration:none" href="${esc(d.pdf)}" target="_blank" rel="noopener">📄 Ver PDF</a>` : ''}
+      ${d.pdf ? `<button class="btn-wsp" id="pdfBtn" onclick="cotCompartirPdf()">📤 Compartir PDF</button>` : ''}
       <button class="btn-wsp" style="background:var(--accent)" onclick="cotNueva()">＋ Nueva cotización</button></div></div>`;
     return;
   }
@@ -873,18 +873,63 @@ function renderCot() {
     <button class="btn-ghost" onclick="cotNueva(true)">Vaciar cotización</button></div></div>`;
   renderCotCliente(); cotTotales();
 }
+let clientes = lsGet('clientes', { ts: 0, lista: [] }), clientesIdx = [], clientesBusy = false;
+function indexarClientes() {
+  clientesIdx = (clientes.lista || []).map(c => ({ id: c[0], rut: c[1], nombre: c[2], h: norm(c[2] + ' ' + c[1]), c: compact(c[1]) }));
+}
+indexarClientes();
+async function cargarClientes(forzar) {
+  if (!cotActiva() || clientesBusy) return;
+  clientesBusy = true;
+  const est = () => $('cotCliEstado');
+  try {
+    let r = await postApi({ a: 'clientes' });
+    if (r.ok && r.lista.length) { clientes = { ts: r.ts, lista: r.lista }; lsSet('clientes', clientes); indexarClientes(); cotFiltrar(); }
+    const vieja = !r.ok || !r.ts || Date.now() - r.ts > 12 * 3600e3;
+    if (r.ok && (vieja || forzar)) {
+      if (est()) est().textContent = clientesIdx.length ? 'Actualizando lista de clientes…' : 'Cargando clientes por primera vez (puede tardar ~1 minuto)…';
+      const u = await postApi({ a: 'refrescarclientes' });
+      if (u.ok) {
+        r = await postApi({ a: 'clientes' });
+        if (r.ok) { clientes = { ts: r.ts, lista: r.lista }; lsSet('clientes', clientes); indexarClientes(); cotFiltrar(); }
+      } else if (est() && !clientesIdx.length) est().textContent = 'No se pudo cargar la lista. Puedes buscar por RUT.';
+    }
+    if (est() && clientesIdx.length) est().textContent = `${clientesIdx.length} clientes`;
+  } catch (e) { if (est() && !clientesIdx.length) est().textContent = 'Sin conexión. Puedes buscar por RUT cuando vuelva.'; }
+  clientesBusy = false;
+}
 function renderCotCliente() {
   const el = $('cotCliente'); if (!el) return;
   if (cot.cliente) {
     el.innerHTML = `<div style="font-weight:700">${esc(cot.cliente.nombre)}</div><div style="font-size:12.5px;color:var(--ink-soft)">${esc(cot.cliente.rut)}</div><button class="cot-del" style="margin:8px 0 0" onclick="cotCambiarCliente()">Cambiar cliente</button>`;
   } else {
-    el.innerHTML = `<div class="cot-row"><input class="grow" type="text" id="cotRut" placeholder="RUT del cliente (ej: 12.345.678-9)" autocomplete="off"><button class="mini-btn" style="padding:11px 14px" onclick="cotBuscarCliente()">Buscar</button></div><div id="cotCliMsg" style="margin-top:8px"></div>`;
+    el.innerHTML = `<input type="text" id="cotRut" placeholder="Escribe el nombre o RUT del cliente" autocomplete="off" oninput="cotFiltrar()"><div id="cotSug"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span id="cotCliEstado" style="font-size:12px;color:var(--ink-soft)"></span><button class="cot-del" style="margin:0" onclick="cotBuscarCliente()">¿No aparece? Buscar o crear por RUT</button></div><div id="cotCliMsg"></div>`;
+    if (clientesIdx.length) $('cotCliEstado').textContent = `${clientesIdx.length} clientes`;
+    cargarClientes();
   }
   cotTotales();
 }
+function cotFiltrar() {
+  const box = $('cotSug'), inp = $('cotRut'); if (!box || !inp) return;
+  const toks = norm(inp.value).split(/\s+/).filter(Boolean), qc = compact(inp.value);
+  if (!toks.length) { box.innerHTML = ''; return; }
+  const res = [];
+  for (const c of clientesIdx) {
+    if (toks.every(t => c.h.includes(t)) || (qc.length >= 4 && c.c.includes(qc))) { res.push(c); if (res.length >= 60) break; }
+  }
+  const primero = toks[0];
+  res.sort((a, b) => (norm(b.nombre).startsWith(primero) ? 1 : 0) - (norm(a.nombre).startsWith(primero) ? 1 : 0));
+  box.innerHTML = res.length ? res.slice(0, 8).map(c => `<div class="rank-row" onclick="cotElegir(${c.id})"><span><b style="color:var(--ink)">${esc(c.nombre)}</b><br><span style="font-size:12px;color:var(--ink-soft)">${esc(c.rut)}</span></span></div>`).join('')
+    : `<div class="page-note" style="padding:8px 0">${clientesIdx.length ? 'Sin coincidencias.' : 'La lista aún no carga.'}</div>`;
+}
+function cotElegir(id) {
+  const c = clientesIdx.find(x => x.id === id); if (!c) return;
+  cot.cliente = { id: c.id, rut: c.rut, nombre: c.nombre }; cot.rid = ''; saveCot(); renderCotCliente();
+}
 function cotCambiarCliente() { cot.cliente = null; cot.rid = ''; saveCot(); renderCotCliente(); }
 async function cotBuscarCliente() {
-  const rut = ($('cotRut').value || '').trim(); if (!rut) return;
+  const rut = ($('cotRut').value || '').trim(); if (!rut) { toast('Escribe el RUT arriba'); return; }
   const m = $('cotCliMsg'); m.innerHTML = '<span style="color:var(--ink-soft)">Buscando…</span>';
   try {
     const r = await postApi({ a: 'cliente', rut });
@@ -901,7 +946,7 @@ async function cotCrearCliente(rut) {
   const b = $('ncBtn'); b.disabled = true; b.textContent = 'Creando…';
   try {
     const r = await postApi({ a: 'crearcliente', rut, nombre: g('ncNombre'), giro: g('ncGiro'), direccion: g('ncDir'), email: g('ncEmail'), telefono: g('ncTel') });
-    if (r.ok) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); toast('Cliente creado en Bsale'); }
+    if (r.ok) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); clientes.lista.push([r.cliente.id, r.cliente.rut, r.cliente.nombre]); lsSet('clientes', clientes); indexarClientes(); toast('Cliente creado en Bsale'); }
     else { b.disabled = false; b.textContent = 'Crear cliente'; $('cotCliMsg').insertAdjacentHTML('beforeend', `<div class="err">${esc(r.error)}</div>`); }
   } catch (e) { b.disabled = false; b.textContent = 'Crear cliente'; toast('Sin conexión'); }
 }
@@ -919,9 +964,20 @@ function cotNueva(confirmar) {
   if (confirmar && !confirm('¿Vaciar la cotización?')) return;
   cot = cotVacia(); saveCot(); refreshCotUI(); renderCot();
 }
-async function cotCompartir() {
-  const d = cot.done, texto = `Cotización N° ${d.numero} – Colderman`;
-  try { if (navigator.share) await navigator.share({ title: texto, text: texto, url: d.url }); else window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + d.url), '_blank'); } catch (e) {}
+const pdfCache = {};
+async function cotCompartirPdf() {
+  const d = cot.done, b = $('pdfBtn'), txt = b.textContent;
+  b.disabled = true; b.textContent = '⏳ Preparando PDF…';
+  try {
+    let b64 = pdfCache[d.numero];
+    if (!b64) { const r = await postApi({ a: 'pdf', url: d.pdf }); if (!r.ok) throw new Error(r.error || 'pdf'); b64 = r.b64; pdfCache[d.numero] = b64; }
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const file = new File([bytes], `Cotizacion-${d.numero}.pdf`, { type: 'application/pdf' });
+    const titulo = `Cotización N° ${d.numero} – Importadora Colderman`;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: titulo, text: titulo });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('PDF descargado'); }
+  } catch (e) { if (!(e && e.name === 'AbortError')) toast('No se pudo preparar el PDF. Usa "Ver PDF".', 3500); }
+  b.disabled = false; b.textContent = txt;
 }
 
 /* ---------- lo más buscado (solo con clave) ---------- */
