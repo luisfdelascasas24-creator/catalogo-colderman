@@ -329,6 +329,13 @@ body {
 .cot-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .ok-big { text-align: center; padding: 26px 10px 10px; }
 .ok-big .n { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; font-weight: 800; color: var(--accent-deep); }
+.fact-banner { position: fixed; top: 10px; left: 10px; right: 10px; max-width: 460px; margin: 0 auto; background: #16181D; color: #fff; border-radius: 14px; padding: 12px 14px; z-index: 150; font-size: 13.5px; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
+.fact-banner b { color: #FFB27F; }
+.dot { position: relative; }
+.dot.on::after { content: ''; position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-radius: 100px; background: #E5342B; border: 1.5px solid #fff; }
+.tag-new { background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 100px; margin-left: 6px; }
+.cot input.up, #cotCliMsg input { text-transform: none; }
+#ncNombre, #ncGiro, #ncDir, #ncComuna, #ncCiudad { text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -337,6 +344,7 @@ body {
     <div class="topbar">
       <button class="back-btn hidden" id="homeBackBtn" onclick="clearHomeSearch()">‹ Volver</button>
       <span class="topbar-title">Catálogo Colderman</span>
+      <button class="icon-btn dot hidden" id="factBtn" onclick="openFacturas()" aria-label="Facturas">🧾</button>
       <button class="icon-btn hidden" id="lockBtn" onclick="openLock()" aria-label="Costos">🔒</button>
     </div>
     <div class="offline-bar hidden" id="offlineBar"></div>
@@ -565,6 +573,7 @@ function openLock() {
     $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card">
       <h3>Opciones de administrador</h3>
       <button class="btn-sec" onclick="closeModal();openCot()">🧾 Cotización</button>
+      <button class="btn-sec" onclick="closeModal();openFacturas()">🧾 Facturas</button>
       <button class="btn-ghost" onclick="closeModal();openRanking()">📈 Lo más buscado</button>
       <button class="btn-ghost" onclick="bloquear()">Ocultar costos en este teléfono</button>
       <button class="btn-ghost" onclick="closeModal()">Cerrar</button></div></div>`;
@@ -813,6 +822,7 @@ function postApi(d) {
 }
 function refreshCotUI() {
   const on = cotActiva();
+  actualizarFactBtn();
   const b = $('cotAddBtn'); if (b) b.classList.toggle('hidden', !on);
   const bar = $('cotBar'), e = stack[stack.length - 1];
   const show = on && cot.items.length && !(e.v === 'page' && e.kind === 'cot');
@@ -1030,7 +1040,7 @@ async function cotCrear() {
   b.disabled = true; b.textContent = '⏳ Creando en Bsale…';
   if (!cot.rid) { cot.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveCot(); }
   try {
-    const r = await postApi({ a: 'cotizar', rid: cot.rid, clienteId: cot.cliente.id, items: cot.items.map(i => ({ codigo: i.codigo, cantidad: i.cantidad, precio: i.precio, iva: i.iva })) });
+    const r = await postApi({ a: 'cotizar', rid: cot.rid, clienteId: cot.cliente.id, clienteRut: cot.cliente.rut, clienteNombre: cot.cliente.nombre, items: cot.items.map(i => ({ codigo: i.codigo, cantidad: i.cantidad, precio: i.precio, iva: i.iva })) });
     if (r.ok) { cot.done = r; saveCot(); refreshCotUI(); renderCot(); }
     else { err.textContent = r.error === 'clave' ? 'Clave inválida. Vuelve a ingresarla con el candado.' : r.error; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
   } catch (e) { err.textContent = 'No se pudo confirmar (sin conexión). Revisa en Bsale si se creó antes de reintentar.'; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
@@ -1040,26 +1050,83 @@ function cotNueva(confirmar) {
   cot = cotVacia(); saveCot(); refreshCotUI(); renderCot();
 }
 const pdfCache = {};
-async function cotCompartirPdf() {
-  const d = cot.done, b = $('pdfBtn'), txt = b.textContent;
-  b.disabled = true; b.textContent = '⏳ Preparando PDF…';
+function nombreArchivo(prefijo, cliente, numero) {
+  const limpio = String(cliente || 'Cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Cliente';
+  return `${prefijo}_${limpio}_${numero}.pdf`;
+}
+async function compartirPdf(url, archivo, titulo, btn) {
+  const txt = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Preparando PDF…';
   try {
-    let b64 = pdfCache[d.numero];
-    if (!b64) { const r = await postApi({ a: 'pdf', url: d.pdf }); if (!r.ok) throw new Error(r.error || 'pdf'); b64 = r.b64; pdfCache[d.numero] = b64; }
+    let b64 = pdfCache[url];
+    if (!b64) { const r = await postApi({ a: 'pdf', url }); if (!r.ok) throw new Error(r.error || 'pdf'); b64 = r.b64; pdfCache[url] = b64; }
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    const limpio = String((cot.cliente && cot.cliente.nombre) || 'Cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Cliente';
-    const file = new File([bytes], `Cotizacion_${limpio}_${d.numero}.pdf`, { type: 'application/pdf' });
-    const titulo = `Cotización N° ${d.numero} – Importadora Colderman`;
+    const file = new File([bytes], archivo, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: titulo, text: titulo });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('PDF descargado'); }
   } catch (e) { if (!(e && e.name === 'AbortError')) toast('No se pudo preparar el PDF. Usa "Ver PDF".', 3500); }
-  b.disabled = false; b.textContent = txt;
+  btn.disabled = false; btn.textContent = txt;
+}
+function cotCompartirPdf() {
+  const d = cot.done;
+  compartirPdf(d.pdf, nombreArchivo('Cotizacion', cot.cliente && cot.cliente.nombre, d.numero), `Cotización N° ${d.numero} – Importadora Colderman`, $('pdfBtn'));
+}
+
+/* ---------- facturas nuevas ---------- */
+let facturas = [], factTodas = false;
+const factVisto = () => lsGet('fact_visto', 0);
+function factNuevas() { const v = factVisto(); return facturas.filter(f => f.ts > v); }
+function actualizarFactBtn() {
+  const b = $('factBtn'); if (!b) return;
+  b.classList.toggle('hidden', !cotActiva());
+  b.classList.toggle('on', factNuevas().length > 0);
+}
+async function revisarFacturas(silencioso) {
+  if (!cotActiva()) { actualizarFactBtn(); return; }
+  if (!lsGet('fact_visto', 0)) lsSet('fact_visto', Date.now());   // la primera vez no avisa por facturas antiguas
+  try {
+    const r = await postApi({ a: 'facturas', todas: factTodas });
+    if (!r.ok) return;
+    const antes = new Set(facturas.map(f => f.id));
+    facturas = r.facturas;
+    actualizarFactBtn();
+    const nuevas = factNuevas().filter(f => !antes.has(f.id));
+    if (!silencioso && nuevas.length && antes.size >= 0) mostrarBannerFactura(nuevas[0], nuevas.length);
+    const e = stack[stack.length - 1];
+    if (e.v === 'page' && e.kind === 'fact') renderFacturas();
+  } catch (e) {}
+}
+function mostrarBannerFactura(f, n) {
+  const old = document.getElementById('factBanner'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'factBanner'; d.className = 'fact-banner';
+  d.innerHTML = `<span style="font-size:22px">🧾</span><span><b>Factura creada</b><br>${esc(f.cliente)} · N° ${esc(f.numero)} · ${clp(f.total)}${n > 1 ? ` (+${n - 1} más)` : ''}</span>`;
+  d.onclick = () => { d.remove(); openFacturas(); };
+  document.body.appendChild(d);
+  try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  setTimeout(() => d.remove(), 12000);
+}
+function openFacturas() { const e = stack[stack.length - 1]; if (e.v === 'page' && e.kind === 'fact') return; push({ v: 'page', kind: 'fact' }); }
+function renderFacturas() {
+  $('pageTitle').textContent = 'Facturas';
+  const v = factVisto();
+  const items = facturas.map((f, i) => `<div class="cot-item"><div class="nm">${esc(f.cliente)}${f.ts > v ? '<span class="tag-new">NUEVA</span>' : ''}</div>
+    <div class="sub">Factura N° ${esc(f.numero)} · ${clp(f.total)} · ${new Date(f.ts).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
+    <div class="cot-row">${f.pdf ? `<button class="btn-wsp" style="flex:1;padding:11px;font-size:14px" onclick="factCompartir(${i},this)">📤 Compartir PDF</button><a class="btn-copy" style="width:auto;padding:11px 14px;text-decoration:none" href="${esc(f.pdf)}" target="_blank" rel="noopener">Ver</a>` : ''}</div></div>`).join('');
+  $('pageBody').innerHTML = `<div class="cot"><div class="seg" style="margin:10px 0"><button class="${factTodas ? '' : 'on'}" style="flex:1" onclick="factModo(false)">Mis clientes</button><button class="${factTodas ? 'on' : ''}" style="flex:1" onclick="factModo(true)">Todas</button></div>
+    ${items || `<div class="empty">${factTodas ? 'No hay facturas recientes.' : 'Aún no hay facturas de clientes que hayas cotizado desde la app.<br>Prueba con "Todas".'}</div>`}</div>`;
+  lsSet('fact_visto', Date.now()); actualizarFactBtn();
+}
+function factModo(t) { factTodas = t; facturas = []; $('pageBody').innerHTML = '<div class="loading">Cargando…</div>'; revisarFacturas(true).then(() => renderFacturas()); }
+function factCompartir(i, btn) {
+  const f = facturas[i];
+  compartirPdf(f.pdf, nombreArchivo('Factura', f.cliente, f.numero), `Factura N° ${f.numero} – Importadora Colderman`, btn);
 }
 
 /* ---------- lo más buscado (solo con clave) ---------- */
 function openRanking() { push({ v: 'page', kind: 'rank' }); }
 function renderPage(e) {
   if (e.kind === 'cot') { renderCot(); refreshCotUI(); return; }
+  if (e.kind === 'fact') { $('pageTitle').textContent = 'Facturas'; if (facturas.length) renderFacturas(); else { $('pageBody').innerHTML = '<div class="loading">Cargando…</div>'; revisarFacturas(true).then(() => renderFacturas()); } return; }
   $('pageTitle').textContent = 'Lo más buscado';
   $('pageBody').innerHTML = '<div class="loading">Cargando…</div>';
   loadRanking();
@@ -1090,6 +1157,9 @@ async function loadRanking() {
   updateLockBtn();
   cargarCostos();
   loadProducts();
+  setTimeout(() => revisarFacturas(false), 2500);
+  setInterval(() => { if (!document.hidden) revisarFacturas(false); }, 120000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarFacturas(false); });
 })();
 window.addEventListener('online', () => loadProducts());
 if ('serviceWorker' in navigator) {
