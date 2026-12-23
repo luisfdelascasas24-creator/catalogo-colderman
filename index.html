@@ -260,31 +260,88 @@ body {
 .copied-msg { font-family: 'Inter', sans-serif; font-size: 13px; color: var(--ok); text-align: center; font-weight: 600; display: none; }
 .empty { padding: 3rem; text-align: center; color: var(--ink-soft); font-family: 'Inter', sans-serif; font-size: 14px; }
 .loading { padding: 3rem; text-align: center; color: var(--ink-soft); font-family: 'Inter', sans-serif; font-size: 14px; }
+.topbar { align-items: center; }
+.topbar-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 2px 4px; line-height: 1; color: var(--ink-soft); }
+.icon-btn.on { color: var(--accent); }
+.offline-bar { background: #FFF4EC; color: var(--accent-deep); font-size: 12px; font-weight: 600; text-align: center; padding: 6px 12px; }
+.chips-wrap { padding: 0 16px 6px; }
+.chips-label { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); margin: 2px 0 6px; letter-spacing: .02em; text-transform: uppercase; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 8px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 100px; background: var(--card); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; cursor: pointer; }
+.chip.fav { border-color: #FFD2B5; color: var(--accent-deep); }
+.photo-zoom { position: absolute; top: 6px; left: 6px; width: 28px; height: 28px; border-radius: 100px; background: rgba(255,255,255,.92); border: none; font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: pointer; }
+.price-box { margin: 4px 18px 0; padding: 14px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--card); }
+.price-box label { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); display: block; margin-bottom: 8px; }
+.price-row { display: flex; gap: 8px; align-items: center; }
+.price-row input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; font-family: inherit; }
+.price-row input:focus { border-color: var(--accent); }
+.seg { display: flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: none; background: var(--card); padding: 10px 10px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; font-family: inherit; }
+.seg button.on { background: var(--accent); color: #fff; }
+.btn-sec { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--accent); background: #FFF4EC; color: var(--accent-deep); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row > button { flex: 1; }
+.btn-ghost { padding: 11px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.mini-btn { font-size: 12px; font-weight: 700; color: var(--accent-deep); background: #FFF4EC; border: 1px solid #FFD2B5; border-radius: 100px; padding: 5px 10px; cursor: pointer; flex-shrink: 0; font-family: inherit; }
+.page-note { font-size: 12.5px; color: var(--ink-soft); padding: 4px 16px 10px; }
+.cmp { padding: 0 12px 24px; }
+.cmp table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.cmp th, .cmp td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; word-break: break-word; }
+.cmp td.l { color: var(--ink-soft); width: 26%; font-weight: 600; }
+.cmp tr.diff td:not(.l) { background: #FFF4EC; font-weight: 600; }
+.cmp img { width: 100%; border-radius: 10px; background: #fff; }
+.rank-sec { padding: 0 16px 8px; }
+.rank-sec h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; margin: 14px 0 6px; }
+.rank-row { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.rank-row b { color: var(--accent-deep); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal-card { background: #fff; border-radius: 18px; padding: 20px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
+.modal-card h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17px; }
+.modal-card p { font-size: 13px; color: var(--ink-soft); }
+.modal-card input { font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; }
+.err { color: var(--bad); font-size: 13px; font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #16181D; color: #fff; padding: 10px 16px; border-radius: 100px; font-size: 13px; font-weight: 600; z-index: 120; max-width: 90%; }
+#viewer { position: fixed; inset: 0; background: #000; z-index: 200; display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+#viewer.open { display: block; }
+#viewer img { position: absolute; top: 50%; left: 50%; max-width: 100%; max-height: 100%; transform: translate(-50%, -50%); will-change: transform; pointer-events: none; }
+#viewer .vx { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(255,255,255,.18); color: #fff; border: none; border-radius: 100px; width: 40px; height: 40px; font-size: 20px; }
+#viewer .vc { position: absolute; top: 24px; left: 16px; color: #fff; font-size: 13px; font-weight: 600; z-index: 2; }
 </style>
 </head>
 <body>
-
 <div class="app">
   <div class="home-view" id="homeView">
     <div class="topbar">
       <button class="back-btn hidden" id="homeBackBtn" onclick="clearHomeSearch()">‹ Volver</button>
       <span class="topbar-title">Catálogo Colderman</span>
+      <button class="icon-btn hidden" id="lockBtn" onclick="openLock()" aria-label="Costos">🔒</button>
     </div>
+    <div class="offline-bar hidden" id="offlineBar"></div>
     <div class="search-wrap">
-      <input type="text" id="homeSearchInput" placeholder="Buscar por código, producto o marca..." oninput="debounceSearch()" />
+      <input type="text" id="homeSearchInput" placeholder="Buscar por código, producto o marca..." oninput="debounceSearch()" autocomplete="off" />
     </div>
-    <div id="catTiles" class="cat-tiles"></div>
+    <div id="catTiles" class="cat-tiles"><div class="loading" style="grid-column:1/-1">Cargando catálogo…</div></div>
     <div id="homeCount" class="count-badge hidden"></div>
     <div id="homeResults" class="product-list hidden"></div>
   </div>
 
   <div class="list-view hidden" id="listView">
     <div class="topbar">
-      <button class="back-btn" onclick="goHome()">‹ Volver</button>
+      <button class="back-btn" onclick="goBack()">‹ Volver</button>
       <span class="topbar-title" id="listTitle">Resultados</span>
     </div>
     <div id="productCount" class="count-badge"></div>
     <div id="productList" class="product-list"></div>
+  </div>
+
+  <div class="list-view hidden" id="pageView">
+    <div class="topbar">
+      <button class="back-btn" onclick="goBack()">‹ Volver</button>
+      <span class="topbar-title" id="pageTitle"></span>
+    </div>
+    <div id="pageBody"></div>
   </div>
 
   <div class="detail-view" id="detailView">
@@ -299,25 +356,34 @@ body {
       <p class="specs-title">Especificaciones</p>
       <div id="specsContainer"></div>
     </div>
+    <div class="price-box">
+      <label for="precioInput">Precio de venta (opcional, se agrega al mensaje)</label>
+      <div class="price-row">
+        <input type="text" id="precioInput" inputmode="numeric" placeholder="$ 0" oninput="formatPrecio()" autocomplete="off" />
+        <div class="seg"><button id="ivaMas" onclick="setIva('mas')">+ IVA</button><button id="ivaInc" onclick="setIva('inc')">IVA incl.</button></div>
+      </div>
+    </div>
     <div class="actions">
-      <button class="btn-copy" onclick="copyText()">
-        📋 Copiar datos del producto
-      </button>
-      <div class="copied-msg" id="copiedMsg">✓ Datos copiados al portapapeles</div>
-      <button class="btn-wsp" id="wspBtn" onclick="shareEverything()" disabled>
-        💬 Enviar por WhatsApp
-      </button>
+      <button class="btn-wsp" id="wspBtn" onclick="shareEverything()" disabled>💬 Enviar por WhatsApp</button>
       <p class="select-hint" id="selectHint">Selecciona las fotos que quieres enviar</p>
+      <button class="btn-copy" onclick="copyText()">📋 Copiar datos del producto</button>
+      <div class="copied-msg" id="copiedMsg">✓ Listo</div>
     </div>
   </div>
 </div>
 
-<script>
-const SHEET_ID = '1pXIUcd2WNbr29ZWkxOdISj--yTB64vPAxQyfVjOLoQ0';
-const URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1`;
+<div id="modalRoot"></div>
 
-// Orden de prioridad: lo que más se vende primero. Cualquier categoría que
-// no esté en esta lista aparece después, ordenada alfabéticamente.
+<script>
+const DEFAULT_CFG = {
+  webAppUrl: '',
+  siteBase: 'https://luisfdelascasas24-creator.github.io/catalogo-colderman/',
+  sheetId: '1pXIUcd2WNbr29ZWkxOdISj--yTB64vPAxQyfVjOLoQ0'
+};
+let CFG = Object.assign({}, DEFAULT_CFG);
+const GVIZ = () => `https://docs.google.com/spreadsheets/d/${CFG.sheetId}/gviz/tq?tqx=out:json&headers=1`;
+const COLS = ['Codigo','Producto','Item','Marca','Modelo','Ranuras Polea','Voltaje','Refrigerante','Foto1','Foto2','Foto3','Foto4','Costo','Stock','Categoria','NombreWeb','Ancho','Alto','Grosor','SpecsExtra'];
+const FIJOS = ['Marca','Modelo','Ranuras Polea','Voltaje','Refrigerante','Ancho','Alto','Grosor'];
 const ORDEN_PRIORIDAD = ['Compresores', 'Evaporadores', 'Condensadores', 'Herramientas', 'Filtros', 'Blowers'];
 const ICONOS_CATEGORIA = {
   'Compresores': '⚙️', 'Evaporadores': '❄️', 'Condensadores': '🌬️',
@@ -330,306 +396,416 @@ const ICONOS_CATEGORIA = {
 };
 
 let allProducts = [];
+let byCode = {};
+let costos = {};
 let currentProduct = null;
 let selectedPhotos = [];
-let activeCat = '';
-let previousView = 'list'; // 'list' o 'home' — recuerda a dónde volver desde el detalle
-let savedScrollY = 0;
+let renderedDetail = null;
+let stack = [{ v: 'home', scroll: 0 }];
 
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const compact = s => norm(s).replace(/[^a-z0-9]/g, '');
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+function toast(msg, ms) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2200);
+}
 function imgUrl(url, width) {
   if (!url) return '';
   return `https://images.weserv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=80&bg=white&w=${width}&fit=inside`;
 }
-
 function nombreMostrar(p) {
   const base = `${p['Producto'] || ''} ${p['Item'] || ''}`.trim();
   return base || p['NombreWeb'] || '(Sin nombre)';
 }
-
-function construirTextoProducto(p) {
-  const lineas = [`*${nombreMostrar(p)}*`, `Código: ${p['Codigo'] || ''}`];
-  const camposFijos = ['Marca', 'Modelo', 'Ranuras Polea', 'Voltaje', 'Refrigerante', 'Ancho', 'Alto', 'Grosor'];
-  camposFijos.forEach(campo => {
-    if (p[campo] && p[campo] !== 'null') lineas.push(`${campo}: ${p[campo]}`);
-  });
+function vacio(v) { return v === undefined || v === null || v === '' || v === 'null'; }
+function bonito(label) { return label.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); }
+function extras(p) {
   try {
-    const extra = JSON.parse(p['SpecsExtra'] || '{}');
-    Object.keys(extra).forEach(label => {
-      if (!extra[label]) return;
-      const labelBonito = label.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
-      lineas.push(`${labelBonito}: ${extra[label]}`);
-    });
-  } catch(e) {}
-  return lineas.join('\n');
+    const e = JSON.parse(p['SpecsExtra'] || '{}');
+    return Object.keys(e).filter(k => e[k]).map(k => [bonito(k), String(e[k])]);
+  } catch (e) { return []; }
 }
-let cameFromSearch = false;
+function specsList(p) {
+  const out = [];
+  FIJOS.forEach(k => { if (!vacio(p[k])) out.push([k, p[k]]); });
+  return out.concat(extras(p));
+}
+function costoDe(p) {
+  const c = costos[String(p['Codigo']).toUpperCase()];
+  return c ? Number(c) : 0;
+}
+function fotosDe(p) { return ['Foto1','Foto2','Foto3','Foto4'].map(k => p[k]).filter(v => !vacio(v)); }
+const clp = n => '$' + Number(n).toLocaleString('es-CL');
+function safeCode(c) { return String(c).replace(/[^A-Za-z0-9._-]/g, '_'); }
 
-async function loadProducts() {
+/* ---------- eventos (lo más buscado) ---------- */
+function ev(t, c, q) {
+  if (!CFG.webAppUrl) return;
   try {
-    const res = await fetch(URL);
-    const text = await res.text();
-    const json = JSON.parse(text.substring(47).slice(0, -2));
-    const rows = json.table.rows;
-    const colNames = ['Codigo','Producto','Item','Marca','Modelo','Ranuras Polea','Voltaje','Refrigerante','Foto1','Foto2','Foto3','Foto4','Costo','Stock','Categoria','NombreWeb','Ancho','Alto','Grosor','SpecsExtra'];
-    allProducts = rows.map(row => {
-      const obj = {};
-      colNames.forEach((col, i) => {
-        obj[col] = row.c[i] ? (String(row.c[i].v) || '') : '';
-      });
-      return obj;
-    }).filter(p => p['Codigo']);
-    renderTiles();
-  } catch(e) {
-    document.getElementById('catTiles').innerHTML = '<div class="empty">Error cargando productos.</div>';
+    const u = CFG.webAppUrl + (CFG.webAppUrl.includes('?') ? '&' : '?') + 'a=ev&t=' + t + '&c=' + encodeURIComponent(c || '') + '&q=' + encodeURIComponent(q || '');
+    fetch(u, { mode: 'no-cors', keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+
+/* ---------- carga de datos (con caché sin internet) ---------- */
+function parseGviz(text) {
+  const a = text.indexOf('('), b = text.lastIndexOf(')');
+  return JSON.parse(text.slice(a + 1, b));
+}
+function rowsToProducts(rows) {
+  return rows.map(r => {
+    const o = {};
+    COLS.forEach((c, i) => { o[c] = r[i] == null ? '' : String(r[i]); });
+    return o;
+  }).filter(p => p['Codigo']);
+}
+function setProducts(list) {
+  allProducts = list;
+  byCode = {};
+  allProducts.forEach((p, i) => {
+    p._i = i;
+    byCode[String(p['Codigo']).toUpperCase()] = p;
+    const campos = [p['Codigo'], p['Producto'], p['Item'], p['Marca'], p['Modelo'], p['NombreWeb'], p['Categoria'], p['Ranuras Polea'], p['Voltaje'], p['Refrigerante']]
+      .concat(extras(p).map(x => x[1]));
+    p._h = norm(campos.join(' '));
+    p._c = compact(campos.join(' '));
+    p._code = norm(p['Codigo']);
+    p._cc = compact(p['Codigo']);
+  });
+}
+function offlineMsg(ts) {
+  const bar = $('offlineBar');
+  if (!ts) { bar.classList.add('hidden'); return; }
+  const m = Math.round((Date.now() - ts) / 60000);
+  const t = m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
+  bar.textContent = `Sin conexión · catálogo actualizado ${t}`;
+  bar.classList.remove('hidden');
+}
+async function loadConfig() {
+  try {
+    const r = await fetch('config.json', { cache: 'no-store' });
+    if (r.ok) { CFG = Object.assign({}, DEFAULT_CFG, await r.json()); lsSet('cfg', CFG); return; }
+  } catch (e) {}
+  CFG = Object.assign({}, DEFAULT_CFG, lsGet('cfg', {}));
+}
+async function loadProducts() {
+  const cache = lsGet('catalogo', null);
+  if (cache && cache.rows) { setProducts(rowsToProducts(cache.rows)); renderTiles();  }
+  try {
+    const res = await fetch(GVIZ());
+    if (!res.ok) throw new Error('http ' + res.status);
+    const json = parseGviz(await res.text());
+    const rows = json.table.rows.map(r => COLS.map((c, i) => (r.c && r.c[i] && r.c[i].v != null) ? r.c[i].v : ''));
+    setProducts(rowsToProducts(rows));
+    lsSet('catalogo', { ts: Date.now(), rows: rows });
+    offlineMsg(0);
+    if (stack.length === 1) { renderTiles();  if ($('homeSearchInput').value) searchFromHome(); }
+  } catch (e) {
+    if (cache && cache.rows) offlineMsg(cache.ts);
+    else $('catTiles').innerHTML = '<div class="empty" style="grid-column:1/-1">No se pudo cargar el catálogo. Revisa tu conexión.</div>';
   }
 }
 
+/* ---------- clave y costos ---------- */
+function api(params) {
+  const u = CFG.webAppUrl + (CFG.webAppUrl.includes('?') ? '&' : '?') + params;
+  return fetch(u).then(r => r.json());
+}
+function updateLockBtn() {
+  const b = $('lockBtn');
+  if (!CFG.webAppUrl) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  const on = !!lsGet('clave', '');
+  b.textContent = on ? '🔓' : '🔒';
+  b.classList.toggle('on', on);
+}
+async function cargarCostos() {
+  costos = lsGet('costos', {}) || {};
+  const k = lsGet('clave', '');
+  if (!CFG.webAppUrl || !k) return;
+  try {
+    const r = await api('a=costos&k=' + encodeURIComponent(k));
+    if (r.ok) { costos = r.costos || {}; lsSet('costos', costos); }
+    else if (r.error === 'clave') { lsDel('clave'); lsDel('costos'); costos = {}; updateLockBtn(); }
+  } catch (e) { /* sin internet: se usan los costos guardados */ }
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+function openLock() {
+  if (lsGet('clave', '')) {
+    $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card">
+      <h3>Opciones de administrador</h3>
+      <button class="btn-sec" onclick="closeModal();openRanking()">📈 Lo más buscado</button>
+      <button class="btn-ghost" onclick="bloquear()">Ocultar costos en este teléfono</button>
+      <button class="btn-ghost" onclick="closeModal()">Cerrar</button></div></div>`;
+    return;
+  }
+  $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card">
+    <h3>Ver costos</h3><p>Ingresa la clave. Solo se pide una vez en este teléfono.</p>
+    <input type="password" id="claveInput" placeholder="Clave" autocomplete="off" />
+    <div class="err" id="claveErr"></div>
+    <button class="btn-wsp" style="background:var(--accent)" onclick="validarClave()">Entrar</button>
+    <button class="btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`;
+  setTimeout(() => { const i = $('claveInput'); if (i) { i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') validarClave(); }); } }, 50);
+}
+async function validarClave() {
+  const k = $('claveInput').value.trim();
+  if (!k) return;
+  $('claveErr').textContent = 'Verificando…';
+  try {
+    const r = await api('a=costos&k=' + encodeURIComponent(k));
+    if (r.ok) {
+      lsSet('clave', k); costos = r.costos || {}; lsSet('costos', costos);
+      closeModal(); updateLockBtn(); refreshCurrent(); toast('Costos visibles');
+    } else $('claveErr').textContent = r.error === 'bloqueado' ? 'Demasiados intentos. Espera 10 minutos.' : 'Clave incorrecta';
+  } catch (e) { $('claveErr').textContent = 'No se pudo conectar. Intenta de nuevo.'; }
+}
+function bloquear() {
+  lsDel('clave'); lsDel('costos'); costos = {};
+  closeModal(); updateLockBtn(); refreshCurrent(); toast('Costos ocultos');
+}
+function refreshCurrent() {
+  const e = stack[stack.length - 1];
+  if (e.v === 'detail') { renderedDetail = null; renderDetail(e.code); }
+  else if (e.v === 'page') renderPage(e);
+}
+
+/* ---------- búsqueda ---------- */
+function buscar(q) {
+  const toks = norm(q).split(/[^a-z0-9ñ]+/).filter(Boolean);
+  if (!toks.length) return [];
+  const res = [];
+  allProducts.forEach(p => {
+    let rank = 3, ok = true;
+    for (const t of toks) {
+      const tc = t.replace(/[^a-z0-9]/g, '');
+      if (!(p._h.includes(t) || (tc.length >= 4 && p._c.includes(tc)))) { ok = false; break; }
+    }
+    if (!ok) return;
+    const qc = compact(q);
+    if (p._cc === qc) rank = 0;
+    else if (qc && p._cc.startsWith(qc)) rank = 1;
+    else if (qc && p._cc.includes(qc)) rank = 2;
+    res.push([rank, p]);
+  });
+  res.sort((a, b) => a[0] - b[0]);
+  return res.map(x => x[1]);
+}
+let searchTimer = null, sinResTimer = null;
+function debounceSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(searchFromHome, 220); }
+function searchFromHome() {
+  const q = $('homeSearchInput').value.trim();
+  const tiles = $('catTiles'), results = $('homeResults'), count = $('homeCount'), backBtn = $('homeBackBtn');
+  clearTimeout(sinResTimer);
+  if (!q) {
+    tiles.classList.remove('hidden'); results.classList.add('hidden'); count.classList.add('hidden'); backBtn.classList.add('hidden');
+    
+    return;
+  }
+  const filtrados = buscar(q);
+  tiles.classList.add('hidden'); results.classList.remove('hidden'); count.classList.remove('hidden'); backBtn.classList.remove('hidden');
+  count.textContent = `${filtrados.length} producto${filtrados.length === 1 ? '' : 's'}`;
+  renderCards(filtrados, 'homeResults');
+  if (!filtrados.length && q.length >= 3) sinResTimer = setTimeout(() => ev('sinres', '', q), 1200);
+}
+function clearHomeSearch() { $('homeSearchInput').value = ''; searchFromHome(); }
+
+/* ---------- navegación (con botón atrás del teléfono) ---------- */
+const VIEWS = ['homeView', 'listView', 'pageView', 'detailView'];
+function showView(id) {
+  VIEWS.forEach(v => {
+    const el = $(v);
+    if (v === id) { el.classList.remove('hidden'); if (v === 'detailView') el.classList.add('active'); }
+    else { el.classList.add('hidden'); if (v === 'detailView') el.classList.remove('active'); }
+  });
+}
+function push(entry) {
+  stack[stack.length - 1].scroll = window.scrollY;
+  entry.scroll = 0;
+  if (entry.v === 'detail') renderedDetail = null; // abrir un producto siempre lo muestra limpio
+  stack.push(entry);
+  try { history.pushState({ n: stack.length }, ''); } catch (e) {}
+  renderEntry(entry);
+  window.scrollTo(0, 0);
+}
+function renderEntry(e) {
+  if (e.v === 'home') { showView('homeView');  }
+  else if (e.v === 'list') { showView('listView'); $('listTitle').textContent = e.cat; renderCards(allProducts.filter(p => (p['Categoria'] || 'Otros') === e.cat), 'productList', true); }
+  else if (e.v === 'detail') { showView('detailView'); renderDetail(e.code); }
+  else if (e.v === 'page') { showView('pageView'); renderPage(e); }
+}
+function goBack() {
+  if (stack.length > 1 && history.state && history.state.n) history.back();
+  else popStack();
+}
+function popStack() {
+  if (stack.length <= 1) return;
+  stack.pop();
+  const e = stack[stack.length - 1];
+  renderEntry(e);
+  setTimeout(() => window.scrollTo(0, e.scroll || 0), 0);
+}
+window.addEventListener('popstate', () => {
+  if ($('modalRoot').innerHTML) { closeModal(); return; }
+  popStack();
+});
+function openCategory(cat) { push({ v: 'list', cat }); }
+function openProduct(code) { push({ v: 'detail', code }); }
+
+/* ---------- listas ---------- */
 function renderTiles() {
   const conteo = {};
-  allProducts.forEach(p => {
-    const cat = p['Categoria'] || 'Otros';
-    conteo[cat] = (conteo[cat] || 0) + 1;
-  });
-  const categoriasConProductos = Object.keys(conteo);
-  const prioritarias = ORDEN_PRIORIDAD.filter(c => categoriasConProductos.includes(c));
-  const resto = categoriasConProductos.filter(c => !ORDEN_PRIORIDAD.includes(c)).sort();
-  const ordenFinal = [...prioritarias, ...resto];
-
-  const wrap = document.getElementById('catTiles');
-  wrap.innerHTML = ordenFinal.map(cat => `
-    <div class="cat-tile" onclick="openCategory('${cat.replace(/'/g, "\\'")}')">
+  allProducts.forEach(p => { const c = p['Categoria'] || 'Otros'; conteo[c] = (conteo[c] || 0) + 1; });
+  const cats = Object.keys(conteo);
+  const orden = ORDEN_PRIORIDAD.filter(c => cats.includes(c)).concat(cats.filter(c => !ORDEN_PRIORIDAD.includes(c)).sort());
+  $('catTiles').innerHTML = orden.map(cat => `
+    <div class="cat-tile" data-cat="${esc(cat)}" onclick="openCategory(this.dataset.cat)">
       <span class="cat-tile-icon">${ICONOS_CATEGORIA[cat] || '📦'}</span>
-      <span class="cat-tile-name">${cat}</span>
+      <span class="cat-tile-name">${esc(cat)}</span>
       <span class="cat-tile-count">${conteo[cat]} productos</span>
-    </div>
-  `).join('');
+    </div>`).join('');
+}
+function cardHtml(p, extraBtn) {
+  const foto = p['Foto1'] || '';
+  const thumb = foto
+    ? `<img class="product-thumb" src="${imgUrl(foto, 120)}" loading="lazy" onerror="this.style.display='none'" />`
+    : `<div class="product-thumb-placeholder">📦</div>`;
+  const st = Number(p['Stock']);
+  const stock = !vacio(p['Stock']) && st > 0 ? `<p class="product-stock">Stock: ${st}</p>` : '';
+  const sub = `${nombreMostrar(p)} · ${p['Marca'] || ''} ${p['Modelo'] || ''}`;
+  return `<div class="product-card" onclick="openProduct('${esc(p['Codigo'])}')">
+    ${thumb}
+    <div class="product-info"><p class="product-code">${esc(p['Codigo'])}</p><p class="product-name">${esc(sub)}</p>${stock}</div>
+    ${extraBtn || '<span class="arrow">›</span>'}
+  </div>`;
+}
+function renderCards(products, targetId, setCount) {
+  const list = $(targetId);
+  if (setCount) $('productCount').textContent = `${products.length} productos`;
+  list.innerHTML = products.length ? products.map(p => cardHtml(p)).join('') : '<div class="empty">No se encontraron productos</div>';
 }
 
-function openCategory(cat) {
-  activeCat = cat;
-  previousView = 'list';
-  cameFromSearch = false;
-  document.getElementById('homeView').classList.add('hidden');
-  document.getElementById('listView').classList.remove('hidden');
-  document.getElementById('listTitle').textContent = cat;
-  renderList(allProducts.filter(p => (p['Categoria'] || 'Otros') === cat));
+/* ---------- detalle ---------- */
+function getIva() { return lsGet('iva', 'mas'); }
+function setIva(v) { lsSet('iva', v); paintIva(); }
+function paintIva() { $('ivaMas').classList.toggle('on', getIva() === 'mas'); $('ivaInc').classList.toggle('on', getIva() === 'inc'); }
+function precioNum() { return parseInt(($('precioInput').value || '').replace(/\D/g, ''), 10) || 0; }
+function formatPrecio() {
+  const n = precioNum(); $('precioInput').value = n ? '$ ' + n.toLocaleString('es-CL') : '';
 }
-
-let searchTimer = null;
-function debounceSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(searchFromHome, 220);
+function lineaPrecio() {
+  const n = precioNum();
+  return n ? `Precio: ${clp(n)} ${getIva() === 'mas' ? '+ IVA' : 'IVA incluido'}` : '';
 }
-
-function searchFromHome() {
-  const q = document.getElementById('homeSearchInput').value.trim();
-  const tiles = document.getElementById('catTiles');
-  const results = document.getElementById('homeResults');
-  const count = document.getElementById('homeCount');
-  const backBtn = document.getElementById('homeBackBtn');
-
-  if (!q) {
-    tiles.classList.remove('hidden');
-    results.classList.add('hidden');
-    count.classList.add('hidden');
-    backBtn.classList.add('hidden');
-    return;
-  }
-
-  const qLower = q.toLowerCase();
-  const filtrados = allProducts.filter(p => Object.values(p).some(v => String(v).toLowerCase().includes(qLower)));
-
-  tiles.classList.add('hidden');
-  results.classList.remove('hidden');
-  count.classList.remove('hidden');
-  backBtn.classList.remove('hidden');
-  count.textContent = `${filtrados.length} productos`;
-  previousView = 'home';
-  renderList(filtrados, 'homeResults');
+function construirTextoProducto(p, conPrecio) {
+  const lineas = [`*${nombreMostrar(p)}*`, `Código: ${p['Codigo'] || ''}`];
+  specsList(p).forEach(([k, v]) => lineas.push(`${k}: ${v}`));
+  if (conPrecio) { const l = lineaPrecio(); if (l) lineas.push(l); }
+  return lineas.join('\n');
 }
-
-function clearHomeSearch() {
-  document.getElementById('homeSearchInput').value = '';
-  searchFromHome();
-}
-
-function goHome() {
-  document.getElementById('listView').classList.add('hidden');
-  document.getElementById('homeView').classList.remove('hidden');
-  document.getElementById('homeSearchInput').value = '';
-  searchFromHome();
-}
-
-function renderList(products, targetId) {
-  targetId = targetId || 'productList';
-  const list = document.getElementById(targetId);
-  if (targetId === 'productList') {
-    document.getElementById('productCount').textContent = `${products.length} productos`;
-  }
-  if (products.length === 0) {
-    list.innerHTML = '<div class="empty">No se encontraron productos</div>';
-    return;
-  }
-  list.innerHTML = products.map((p) => {
-    const foto = p['Foto1'] || '';
-    const thumb = foto
-      ? `<img class="product-thumb" src="${imgUrl(foto, 120)}" loading="lazy" onerror="this.style.display='none'" />`
-      : `<div class="product-thumb-placeholder">📦</div>`;
-    const stock = p['Stock'] && p['Stock'] !== '0' && p['Stock'] !== 'null'
-      ? `<p class="product-stock">Stock: ${p['Stock']}</p>` : '';
-    return `<div class="product-card" onclick="showDetail(${allProducts.indexOf(p)})">
-      ${thumb}
-      <div class="product-info">
-        <p class="product-code">${p['Codigo'] || ''}</p>
-        <p class="product-name">${nombreMostrar(p)} · ${p['Marca'] || ''} ${p['Modelo'] || ''}</p>
-        ${stock}
-      </div>
-      <span class="arrow">›</span>
-    </div>`;
-  }).join('');
-}
-
-function showDetail(idx) {
-  savedScrollY = window.scrollY;
-  currentProduct = allProducts[idx];
+function renderDetail(code) {
+  const p = byCode[String(code).toUpperCase()];
+  if (!p) return;
+  currentProduct = p;
+  if (renderedDetail === p['Codigo']) return;
+  renderedDetail = p['Codigo'];
   selectedPhotos = [];
-  document.getElementById('homeView').classList.add('hidden');
-  document.getElementById('listView').classList.add('hidden');
-  document.getElementById('detailView').classList.add('active');
-  document.getElementById('detailTitle').textContent = currentProduct['Codigo'] || '';
-  document.getElementById('dNombre').textContent = nombreMostrar(currentProduct);
-  document.getElementById('dCodigo').textContent = currentProduct['Codigo'] || '';
-
-  const specs = ['Marca','Modelo','Ranuras Polea','Voltaje','Refrigerante','Ancho','Alto','Grosor'];
-  let specsHtml = specs
-    .filter(k => currentProduct[k] && currentProduct[k] !== 'null')
-    .map(k => `<div class="spec-row"><span class="spec-label">${k}</span><span class="spec-val">${currentProduct[k]}</span></div>`)
-    .join('');
-
-  // Cualquier otra característica que traiga la ficha técnica de la web
-  // (varía según el tipo de producto: medidas, compatibilidad, etc.)
-  try {
-    const extra = JSON.parse(currentProduct['SpecsExtra'] || '{}');
-    Object.keys(extra).forEach(label => {
-      const valor = extra[label];
-      if (!valor) return;
-      const labelBonito = label.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
-      specsHtml += `<div class="spec-row"><span class="spec-label">${labelBonito}</span><span class="spec-val">${valor}</span></div>`;
-    });
-  } catch(e) {}
-
-  if (currentProduct['Costo'] && currentProduct['Costo'] !== '0' && currentProduct['Costo'] !== 'null') {
-    specsHtml += `<div class="spec-row"><span class="spec-label">Costo</span><span class="spec-val" style="color:#16324A;">$${Number(currentProduct['Costo']).toLocaleString('es-CL')}</span></div>`;
+  $('precioInput').value = ''; paintIva();
+  ev('ver', p['Codigo']);
+  $('detailTitle').textContent = p['Codigo'];
+  $('dNombre').textContent = nombreMostrar(p);
+  $('dCodigo').textContent = p['Codigo'];
+  let html = specsList(p).map(([k, v]) => `<div class="spec-row"><span class="spec-label">${esc(k)}</span><span class="spec-val">${esc(v)}</span></div>`).join('');
+  const c = costoDe(p);
+  if (c) html += `<div class="spec-row"><span class="spec-label">Costo</span><span class="spec-val" style="color:#16324A;">${clp(c)}</span></div>`;
+  if (!vacio(p['Stock'])) {
+    const st = Number(p['Stock']);
+    html += `<div class="spec-row"><span class="spec-label">Stock</span><span class="spec-val" style="color:${st > 0 ? '#3E7A4D' : '#B94A3D'};">${st > 0 ? st + ' disponibles' : 'Sin stock'}</span></div>`;
   }
-  if (currentProduct['Stock'] !== undefined && currentProduct['Stock'] !== '' && currentProduct['Stock'] !== 'null') {
-    const stock = Number(currentProduct['Stock']);
-    const stockColor = stock > 0 ? '#3E7A4D' : '#B94A3D';
-    const stockText = stock > 0 ? `${stock} disponibles` : 'Sin stock';
-    specsHtml += `<div class="spec-row"><span class="spec-label">Stock</span><span class="spec-val" style="color:${stockColor};">${stockText}</span></div>`;
-  }
-  document.getElementById('specsContainer').innerHTML = specsHtml;
-
-  const fotos = ['Foto1','Foto2','Foto3','Foto4'].filter(k => currentProduct[k] && currentProduct[k] !== 'null');
-  const grid = document.getElementById('photosGrid');
-  if (fotos.length === 0) {
-    grid.innerHTML = '<div style="grid-column:1/-1;padding:1rem;text-align:center;color:#B7BBC0;font-size:13px;">Sin fotos cargadas</div>';
-  } else {
-    grid.innerHTML = fotos.map((k, i) => `
-      <div class="photo-item" id="photo-${i}" onclick="togglePhoto(${i}, '${currentProduct[k]}')">
-        <img src="${imgUrl(currentProduct[k], 400)}" loading="lazy" onerror="this.parentElement.style.display='none'" />
-        <div class="photo-check">✓</div>
-      </div>`).join('');
-  }
+  $('specsContainer').innerHTML = html;
+  const fotos = fotosDe(p);
+  $('photosGrid').innerHTML = fotos.length ? fotos.map((u, i) => `
+    <div class="photo-item" id="photo-${i}" onclick="togglePhoto(${i})">
+      <img src="${imgUrl(u, 400)}" loading="lazy" onerror="this.parentElement.style.display='none'" />
+      <div class="photo-check">✓</div>
+    </div>`).join('') : '<div style="grid-column:1/-1;padding:1rem;text-align:center;color:#B7BBC0;font-size:13px;">Sin fotos cargadas</div>';
   updateWspBtn();
 }
-
-function togglePhoto(idx, url) {
-  const el = document.getElementById(`photo-${idx}`);
-  const i = selectedPhotos.indexOf(url);
-  if (i === -1) { selectedPhotos.push(url); el.classList.add('selected'); }
-  else { selectedPhotos.splice(i, 1); el.classList.remove('selected'); }
+function togglePhoto(i) {
+  const url = fotosDe(currentProduct)[i], el = $('photo-' + i), k = selectedPhotos.indexOf(url);
+  if (k === -1) { selectedPhotos.push(url); el.classList.add('selected'); } else { selectedPhotos.splice(k, 1); el.classList.remove('selected'); }
   updateWspBtn();
 }
-
 function updateWspBtn() {
-  const btn = document.getElementById('wspBtn');
-  const hint = document.getElementById('selectHint');
-  if (selectedPhotos.length === 0) {
-    btn.disabled = true;
-    hint.textContent = 'Selecciona las fotos que quieres enviar';
-  } else {
-    btn.disabled = false;
-    hint.textContent = `${selectedPhotos.length} foto(s) seleccionada(s)`;
-  }
+  const btn = $('wspBtn'), hint = $('selectHint');
+  btn.disabled = selectedPhotos.length === 0;
+  hint.textContent = selectedPhotos.length ? `${selectedPhotos.length} foto(s) seleccionada(s)` : 'Selecciona las fotos que quieres enviar';
 }
-
+function flash(msg) { const m = $('copiedMsg'); m.textContent = msg || '✓ Listo'; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 2500); }
 function copyText() {
-  const p = currentProduct;
-  const text = construirTextoProducto(p);
-  navigator.clipboard.writeText(text).then(() => {
-    const msg = document.getElementById('copiedMsg');
-    msg.style.display = 'block';
-    setTimeout(() => msg.style.display = 'none', 2500);
-  });
+  navigator.clipboard.writeText(construirTextoProducto(currentProduct, true)).then(() => flash('✓ Datos copiados al portapapeles'));
 }
-
 async function shareEverything() {
-  const p = currentProduct;
-  const btn = document.getElementById('wspBtn');
-  const text = construirTextoProducto(p);
-
+  const p = currentProduct, btn = $('wspBtn'), text = construirTextoProducto(p, true);
   try {
-    btn.textContent = '⏳ Procesando...';
-    btn.disabled = true;
-
-    await navigator.clipboard.writeText(text);
-
-    const filePromises = selectedPhotos.map(async (url, i) => {
-      const finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=92&bg=white&w=1280&fit=inside&we`;
-      const res = await fetch(finalUrl);
-      const blob = await res.blob();
-      return new File([blob], `producto_${i+1}.jpg`, { type: 'image/jpeg' });
-    });
-
-    const files = await Promise.all(filePromises);
-
-    if (navigator.share && navigator.canShare({ files })) {
+    btn.textContent = '⏳ Procesando...'; btn.disabled = true;
+    try { await navigator.clipboard.writeText(text); } catch (e) {}
+    const files = await Promise.all(selectedPhotos.map(async (url, i) => {
+      const res = await fetch(`https://images.weserv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=92&bg=white&w=1280&fit=inside&we`);
+      return new File([await res.blob()], `producto_${i + 1}.jpg`, { type: 'image/jpeg' });
+    }));
+    if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
       await navigator.share({ files, text, title: nombreMostrar(p) });
-      const msg = document.getElementById('copiedMsg');
-      msg.style.display = 'block';
-      setTimeout(() => msg.style.display = 'none', 3000);
-    } else {
-      throw new Error("No compatible");
-    }
-  } catch(e) {
-    const links = `\n\nFotos:\n${selectedPhotos.join('\n')}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text + links)}`, '_blank');
-  } finally {
-    btn.textContent = '💬 Enviar por WhatsApp';
-    btn.disabled = false;
+      ev('enviar', p['Codigo']); flash('✓ Enviado');
+    } else throw new Error('No compatible');
+  } catch (e) {
+    if (e && e.name === 'AbortError') { /* canceló */ }
+    else { window.open(`https://wa.me/?text=${encodeURIComponent(text + `\n\nFotos:\n${selectedPhotos.join('\n')}`)}`, '_blank'); ev('enviar', p['Codigo']); }
+  } finally { btn.textContent = '💬 Enviar por WhatsApp'; updateWspBtn(); }
+}
+
+/* ---------- lo más buscado (solo con clave) ---------- */
+function openRanking() { push({ v: 'page', kind: 'rank' }); }
+function renderPage(e) {
+  $('pageTitle').textContent = 'Lo más buscado';
+  $('pageBody').innerHTML = '<div class="loading">Cargando…</div>';
+  loadRanking();
+}
+async function loadRanking() {
+  const k = lsGet('clave', '');
+  try {
+    const r = await api('a=ranking&k=' + encodeURIComponent(k));
+    if (!r.ok) throw new Error(r.error || 'x');
+    const R = r.ranking;
+    const sec = (t, arr, prod) => `<h3>${t}</h3>` + (arr.length ? arr.map(x => {
+      const p = prod ? byCode[x.k] : null;
+      return `<div class="rank-row" ${p ? `onclick="openProduct('${esc(p['Codigo'])}')"` : ''}><span>${esc(p ? p['Codigo'] + ' · ' + nombreMostrar(p) : x.k)}</span><b>${x.n}</b></div>`;
+    }).join('') : '<div class="page-note" style="padding-left:0">Sin datos todavía</div>');
+    $('pageBody').innerHTML = `<div class="rank-sec"><div class="page-note" style="padding-left:0">Últimos ${R.dias} días</div>` +
+      sec('Productos más abiertos', R.ver, true) + sec('Más enviados por WhatsApp', R.enviar, true) +
+      sec('Búsquedas sin resultado', R.sinres, false) + '</div>';
+  } catch (e) {
+    $('pageBody').innerHTML = '<div class="empty">No se pudo cargar. Revisa la conexión o la clave.</div>';
   }
 }
 
-function goBack() {
-  if (previousView === 'home') {
-    document.getElementById('homeView').classList.remove('hidden');
-  } else {
-    document.getElementById('listView').classList.remove('hidden');
-  }
-  document.getElementById('detailView').classList.remove('active');
-  currentProduct = null;
-  selectedPhotos = [];
-  setTimeout(() => window.scrollTo(0, savedScrollY), 0);
-}
-
-loadProducts();
-
-// Registro del service worker: habilita que el navegador ofrezca
-// "Instalar app" / "Agregar a pantalla de inicio".
+/* ---------- inicio ---------- */
+(async function init() {
+  try { history.replaceState({ n: 1 }, ''); } catch (e) {}
+  paintIva();
+  await loadConfig();
+  updateLockBtn();
+  cargarCostos();
+  loadProducts();
+})();
+window.addEventListener('online', () => loadProducts());
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 </script>
 </body>
