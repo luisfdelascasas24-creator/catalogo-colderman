@@ -904,7 +904,8 @@ function renderCotCliente() {
     el.innerHTML = `<div style="font-weight:700">${esc(cot.cliente.nombre)}</div><div style="font-size:12.5px;color:var(--ink-soft)">${esc(cot.cliente.rut)}</div><button class="cot-del" style="margin:8px 0 0" onclick="cotCambiarCliente()">Cambiar cliente</button>`;
   } else {
     el.innerHTML = `<input type="text" id="cotRut" placeholder="Escribe el nombre o RUT del cliente" autocomplete="off" oninput="cotFiltrar()"><div id="cotSug"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span id="cotCliEstado" style="font-size:12px;color:var(--ink-soft)"></span><button class="cot-del" style="margin:0" onclick="cotBuscarCliente()">¿No aparece? Buscar o crear por RUT</button></div><div id="cotCliMsg"></div>`;
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span id="cotCliEstado" style="font-size:12px;color:var(--ink-soft)"></span><button class="cot-del" style="margin:0" onclick="cotBuscarCliente()">¿No aparece? Buscar o crear por RUT</button></div>
+      <button class="btn-sec" style="margin-top:10px" onclick="abrirPegarCliente()">📋 Cliente nuevo: pegar datos de WhatsApp</button><div id="cotCliMsg"></div>`;
     if (clientesIdx.length) $('cotCliEstado').textContent = `${clientesIdx.length} clientes`;
     cargarClientes();
   }
@@ -935,17 +936,91 @@ async function cotBuscarCliente() {
     const r = await postApi({ a: 'cliente', rut });
     if (!r.ok) { m.innerHTML = `<span class="err">${r.error === 'clave' ? 'Clave inválida. Vuelve a ingresarla con el candado.' : r.error === 'bloqueado' ? 'Demasiados intentos. Espera 10 min.' : esc(r.error)}</span>`; return; }
     if (r.existe) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); return; }
-    m.innerHTML = `<div style="font-size:13px;margin-bottom:6px">No existe en Bsale. Créalo con estos datos:</div>
-      <div class="cot-form" style="margin-top:0"><input type="text" id="ncNombre" placeholder="Razón social / Nombre *"><input type="text" id="ncGiro" placeholder="Giro"><input type="text" id="ncDir" placeholder="Dirección"><input type="text" id="ncEmail" placeholder="Correo"><input type="text" id="ncTel" placeholder="Teléfono">
-      <button class="btn-sec" id="ncBtn" onclick="cotCrearCliente('${esc(r.rut)}')">Crear cliente</button></div>`;
+    mostrarFormCliente(r.rut, {});
   } catch (e) { m.innerHTML = '<span class="err">Sin conexión. Intenta de nuevo.</span>'; }
 }
-async function cotCrearCliente(rut) {
+const PLANTILLA = `Hola! Para emitir su cotización necesito estos datos:
+
+Nombre o razón social:
+RUT:
+Giro:
+Dirección:
+Comuna:
+Ciudad:
+Correo:
+Teléfono:`;
+function validarRut(r) {
+  const m = String(r || '').replace(/[.\s]/g, '').toUpperCase().match(/^(\d{1,8})-?([\dK])$/);
+  if (!m) return false;
+  let suma = 0, f = 2;
+  for (let i = m[1].length - 1; i >= 0; i--) { suma += parseInt(m[1][i], 10) * f; f = f === 7 ? 2 : f + 1; }
+  const dv = 11 - (suma % 11), esp = dv === 11 ? '0' : dv === 10 ? 'K' : String(dv);
+  return esp === m[2];
+}
+function parsearCliente(txt) {
+  const out = { nombre: '', rut: '', giro: '', direccion: '', comuna: '', ciudad: '', email: '', telefono: '' };
+  const MAPA = { nombre: 'nombre', razonsocial: 'nombre', nombreorazonsocial: 'nombre', nombrecompleto: 'nombre', empresa: 'nombre', cliente: 'nombre', razon: 'nombre',
+    rut: 'rut', run: 'rut', rutempresa: 'rut', rutcliente: 'rut',
+    giro: 'giro', actividad: 'giro', giroempresa: 'giro', giroocupacion: 'giro', ocupacion: 'giro',
+    direccion: 'direccion', domicilio: 'direccion', direcciondespacho: 'direccion',
+    comuna: 'comuna', ciudad: 'ciudad',
+    correo: 'email', email: 'email', mail: 'email', correoelectronico: 'email', emailcorreo: 'email',
+    telefono: 'telefono', fono: 'telefono', celular: 'telefono', cel: 'telefono', whatsapp: 'telefono', movil: 'telefono', fonocontacto: 'telefono', telefonocontacto: 'telefono' };
+  const lineas = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let pend = null;
+  for (const l of lineas) {
+    const m = l.match(/^[\-•*\s]*([^:：=]{2,40})[:：=]\s*(.*)$/);
+    const campo = m ? MAPA[norm(m[1]).replace(/[^a-z]/g, '')] : null;
+    if (m && campo) { pend = null; if (m[2]) out[campo] = m[2].trim(); else pend = campo; continue; }
+    if (pend) { out[pend] = l; pend = null; }
+  }
+  const todo = String(txt || '');
+  if (!out.rut) { const r = todo.match(/\b\d{1,2}\.?\d{3}\.?\d{3}\s?-\s?[\dkK]\b/); if (r) out.rut = r[0].replace(/\s/g, ''); }
+  if (!out.email) { const e = todo.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/); if (e) out.email = e[0]; }
+  if (!out.telefono) { const t = todo.match(/(\+?56\s?)?9[\s-]?\d{4}[\s-]?\d{4}/); if (t) out.telefono = t[0]; }
+  out.rut = out.rut.replace(/[^\dkK.\-]/g, '');
+  return out;
+}
+function abrirPegarCliente() {
+  $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card" style="max-width:380px">
+    <h3>Datos del cliente</h3><p>Pega aquí lo que respondió el cliente por WhatsApp. La app lee los datos y llena el formulario.</p>
+    <textarea id="pegaTxt" rows="8" style="font-size:15px;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit" placeholder="Nombre o razón social: ...&#10;RUT: ...&#10;Giro: ..."></textarea>
+    <button class="btn-wsp" style="background:var(--accent)" onclick="leerPegado()">Leer datos</button>
+    <button class="btn-sec" onclick="copiarPlantilla()">📋 Copiar plantilla para enviar al cliente</button>
+    <button class="btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`;
+}
+function copiarPlantilla() { navigator.clipboard.writeText(PLANTILLA).then(() => toast('Plantilla copiada. Pégala en el chat del cliente.', 2800)); }
+async function leerPegado() {
+  const d = parsearCliente($('pegaTxt').value);
+  if (!d.rut && !d.nombre) { toast('No encontré datos. Revisa el texto.'); return; }
+  closeModal();
+  const m = $('cotCliMsg'); if (!m) return;
+  if (d.rut) {
+    m.innerHTML = '<span style="color:var(--ink-soft)">Revisando si ya existe en Bsale…</span>';
+    try {
+      const r = await postApi({ a: 'cliente', rut: d.rut });
+      if (r.ok && r.existe) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); toast('Ese cliente ya existía en Bsale. Lo seleccioné.', 3000); return; }
+    } catch (e) {}
+  }
+  mostrarFormCliente(d.rut, d);
+}
+function mostrarFormCliente(rut, d) {
+  const m = $('cotCliMsg'); if (!m) return;
+  const v = x => esc(d[x] || '');
+  const aviso = rut && !validarRut(rut) ? '<div class="err">⚠️ Este RUT no parece válido (revisa el dígito verificador).</div>' : '';
+  m.innerHTML = `<div style="font-size:13px;margin:6px 0">${d.nombre || d.rut ? 'Revisa los datos y crea el cliente:' : 'No existe en Bsale. Créalo con estos datos:'}</div>${aviso}
+    <div class="cot-form" style="margin-top:0"><input type="text" id="ncRut" placeholder="RUT *" value="${esc(rut || '')}"><input type="text" id="ncNombre" placeholder="Nombre / Razón social *" value="${v('nombre')}"><input type="text" id="ncGiro" placeholder="Giro" value="${v('giro')}"><input type="text" id="ncDir" placeholder="Dirección" value="${v('direccion')}"><input type="text" id="ncComuna" placeholder="Comuna" value="${v('comuna')}"><input type="text" id="ncCiudad" placeholder="Ciudad" value="${v('ciudad')}"><input type="text" id="ncEmail" placeholder="Correo" value="${v('email')}"><input type="text" id="ncTel" placeholder="Teléfono" value="${v('telefono')}">
+    <button class="btn-sec" id="ncBtn" onclick="cotCrearCliente()">Crear cliente</button></div>`;
+  m.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function cotCrearCliente() {
   const g = id => ($(id).value || '').trim();
+  const rut = g('ncRut');
+  if (!rut) { toast('Falta el RUT'); return; }
   if (!g('ncNombre')) { toast('Falta la razón social'); return; }
   const b = $('ncBtn'); b.disabled = true; b.textContent = 'Creando…';
   try {
-    const r = await postApi({ a: 'crearcliente', rut, nombre: g('ncNombre'), giro: g('ncGiro'), direccion: g('ncDir'), email: g('ncEmail'), telefono: g('ncTel') });
+    const r = await postApi({ a: 'crearcliente', rut, nombre: g('ncNombre'), giro: g('ncGiro'), direccion: g('ncDir'), comuna: g('ncComuna'), ciudad: g('ncCiudad'), email: g('ncEmail'), telefono: g('ncTel') });
     if (r.ok) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); clientes.lista.push([r.cliente.id, r.cliente.rut, r.cliente.nombre]); lsSet('clientes', clientes); indexarClientes(); toast('Cliente creado en Bsale'); }
     else { b.disabled = false; b.textContent = 'Crear cliente'; $('cotCliMsg').insertAdjacentHTML('beforeend', `<div class="err">${esc(r.error)}</div>`); }
   } catch (e) { b.disabled = false; b.textContent = 'Crear cliente'; toast('Sin conexión'); }
@@ -972,7 +1047,8 @@ async function cotCompartirPdf() {
     let b64 = pdfCache[d.numero];
     if (!b64) { const r = await postApi({ a: 'pdf', url: d.pdf }); if (!r.ok) throw new Error(r.error || 'pdf'); b64 = r.b64; pdfCache[d.numero] = b64; }
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    const file = new File([bytes], `Cotizacion-${d.numero}.pdf`, { type: 'application/pdf' });
+    const limpio = String((cot.cliente && cot.cliente.nombre) || 'Cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'Cliente';
+    const file = new File([bytes], `Cotizacion_${limpio}_${d.numero}.pdf`, { type: 'application/pdf' });
     const titulo = `Cotización N° ${d.numero} – Importadora Colderman`;
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: titulo, text: titulo });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('PDF descargado'); }
