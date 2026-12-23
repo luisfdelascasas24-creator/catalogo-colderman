@@ -308,6 +308,27 @@ body {
 #viewer img { position: absolute; top: 50%; left: 50%; max-width: 100%; max-height: 100%; transform: translate(-50%, -50%); will-change: transform; pointer-events: none; }
 #viewer .vx { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(255,255,255,.18); color: #fff; border: none; border-radius: 100px; width: 40px; height: 40px; font-size: 20px; }
 #viewer .vc { position: absolute; top: 24px; left: 16px; color: #fff; font-size: 13px; font-weight: 600; z-index: 2; }
+
+.cot-bar { position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 456px; margin: 0 auto; background: var(--accent); color: #fff; border-radius: 14px; padding: 14px 16px; font-weight: 700; font-size: 14.5px; display: flex; justify-content: space-between; box-shadow: 0 6px 18px rgba(232,87,0,.35); z-index: 30; cursor: pointer; }
+.cot { padding: 0 14px 90px; }
+.cot h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; margin: 18px 0 8px; }
+.cot-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.cot-item .nm { font-size: 13.5px; font-weight: 700; }
+.cot-item .sub { font-size: 12px; color: var(--ink-soft); margin: 2px 0 8px; }
+.cot-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.qty { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.qty button { border: none; background: var(--card); width: 34px; height: 38px; font-size: 18px; cursor: pointer; }
+.qty span { min-width: 30px; text-align: center; font-weight: 700; font-size: 14px; }
+.cot input[type=text] { font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; font-family: inherit; width: 100%; }
+.cot input[type=text]:focus { border-color: var(--accent); }
+.cot .grow { flex: 1; min-width: 110px; }
+.cot-del { background: none; border: none; color: var(--bad); font-size: 13px; font-weight: 600; cursor: pointer; margin-left: auto; }
+.cot-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.cot-tot { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+.cot-tot.big { font-weight: 800; font-size: 17px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+.cot-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ok-big { text-align: center; padding: 26px 10px 10px; }
+.ok-big .n { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; font-weight: 800; color: var(--accent-deep); }
 </style>
 </head>
 <body>
@@ -367,11 +388,13 @@ body {
       <button class="btn-wsp" id="wspBtn" onclick="shareEverything()" disabled>💬 Enviar por WhatsApp</button>
       <p class="select-hint" id="selectHint">Selecciona las fotos que quieres enviar</p>
       <button class="btn-copy" onclick="copyText()">📋 Copiar datos del producto</button>
+      <button class="btn-sec hidden" id="cotAddBtn" onclick="agregarACot()">🧾 Agregar a cotización</button>
       <div class="copied-msg" id="copiedMsg">✓ Listo</div>
     </div>
   </div>
 </div>
 
+<div class="cot-bar hidden" id="cotBar" onclick="openCot()"><span id="cotBarTxt"></span><span>Ver ›</span></div>
 <div id="modalRoot"></div>
 
 <script>
@@ -518,6 +541,7 @@ function api(params) {
   return fetch(u).then(r => r.json());
 }
 function updateLockBtn() {
+  setTimeout(() => { try { refreshCotUI(); } catch (e) {} }, 0);
   const b = $('lockBtn');
   if (!CFG.webAppUrl) { b.classList.add('hidden'); return; }
   b.classList.remove('hidden');
@@ -540,7 +564,8 @@ function openLock() {
   if (lsGet('clave', '')) {
     $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card">
       <h3>Opciones de administrador</h3>
-      <button class="btn-sec" onclick="closeModal();openRanking()">📈 Lo más buscado</button>
+      <button class="btn-sec" onclick="closeModal();openCot()">🧾 Cotización</button>
+      <button class="btn-ghost" onclick="closeModal();openRanking()">📈 Lo más buscado</button>
       <button class="btn-ghost" onclick="bloquear()">Ocultar costos en este teléfono</button>
       <button class="btn-ghost" onclick="closeModal()">Cerrar</button></div></div>`;
     return;
@@ -634,6 +659,7 @@ function push(entry) {
   window.scrollTo(0, 0);
 }
 function renderEntry(e) {
+  setTimeout(refreshCotUI, 0);
   if (e.v === 'home') { showView('homeView');  }
   else if (e.v === 'list') { showView('listView'); $('listTitle').textContent = e.cat; renderCards(allProducts.filter(p => (p['Categoria'] || 'Otros') === e.cat), 'productList', true); }
   else if (e.v === 'detail') { showView('detailView'); renderDetail(e.code); }
@@ -734,7 +760,7 @@ function renderDetail(code) {
       <img src="${imgUrl(u, 400)}" loading="lazy" onerror="this.parentElement.style.display='none'" />
       <div class="photo-check">✓</div>
     </div>`).join('') : '<div style="grid-column:1/-1;padding:1rem;text-align:center;color:#B7BBC0;font-size:13px;">Sin fotos cargadas</div>';
-  updateWspBtn();
+  updateWspBtn(); refreshCotUI();
 }
 function togglePhoto(i) {
   const url = fotosDe(currentProduct)[i], el = $('photo-' + i), k = selectedPhotos.indexOf(url);
@@ -769,9 +795,139 @@ async function shareEverything() {
   } finally { btn.textContent = '💬 Enviar por WhatsApp'; updateWspBtn(); }
 }
 
+
+/* ---------- cotización (se crea en Bsale) ---------- */
+const cotVacia = () => ({ items: [], cliente: null, rid: '', done: null });
+let cot = Object.assign(cotVacia(), lsGet('cot', {}));
+const saveCot = () => lsSet('cot', cot);
+const cotActiva = () => !!(CFG.webAppUrl && lsGet('clave', ''));
+function neto(it) { return it.iva === 'inc' ? it.precio / 1.19 : it.precio; }
+function totalesCot() {
+  const n = cot.items.reduce((a, it) => a + neto(it) * it.cantidad, 0);
+  return { neto: Math.round(n), iva: Math.round(n * 0.19), total: Math.round(n * 1.19) };
+}
+function postApi(d) {
+  d.k = lsGet('clave', '');
+  return fetch(CFG.webAppUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+    .then(r => r.json()).then(r => { if (!r.ok && r.error === 'clave') { lsDel('clave'); lsDel('costos'); costos = {}; updateLockBtn(); refreshCotUI(); } return r; });
+}
+function refreshCotUI() {
+  const on = cotActiva();
+  const b = $('cotAddBtn'); if (b) b.classList.toggle('hidden', !on);
+  const bar = $('cotBar'), e = stack[stack.length - 1];
+  const show = on && cot.items.length && !(e.v === 'page' && e.kind === 'cot');
+  bar.classList.toggle('hidden', !show);
+  document.body.style.paddingBottom = show ? '84px' : '';
+  $('cotBarTxt').textContent = `🧾 Cotización · ${cot.items.length} producto${cot.items.length === 1 ? '' : 's'}`;
+}
+function agregarACot() {
+  const p = currentProduct, pr = precioNum();
+  if (cot.done) cot = cotVacia();
+  const ex = cot.items.find(i => i.codigo === p['Codigo']);
+  if (ex) { ex.cantidad += 1; if (pr) { ex.precio = pr; ex.iva = getIva(); } }
+  else cot.items.push({ codigo: p['Codigo'], nombre: nombreMostrar(p), cantidad: 1, precio: pr, iva: getIva() });
+  cot.rid = ''; saveCot(); refreshCotUI();
+  toast(pr ? 'Agregado a la cotización' : 'Agregado. Falta poner el precio');
+}
+function openCot() { push({ v: 'page', kind: 'cot' }); }
+function cotQty(i, d) { cot.items[i].cantidad = Math.max(1, cot.items[i].cantidad + d); cot.rid = ''; saveCot(); renderCot(); }
+function cotDel(i) { cot.items.splice(i, 1); cot.rid = ''; saveCot(); renderCot(); }
+function cotIva(i, v) { cot.items[i].iva = v; cot.rid = ''; saveCot(); renderCot(); }
+function cotPrecio(i, el) {
+  const n = parseInt(el.value.replace(/\D/g, ''), 10) || 0;
+  cot.items[i].precio = n; cot.rid = ''; el.value = n ? n.toLocaleString('es-CL') : ''; saveCot(); cotTotales();
+}
+function cotTotales() {
+  const t = totalesCot(), el = $('cotTot'); if (!el) return;
+  el.innerHTML = `<div class="cot-tot"><span>Neto</span><span>${clp(t.neto)}</span></div><div class="cot-tot"><span>IVA 19%</span><span>${clp(t.iva)}</span></div><div class="cot-tot big"><span>Total</span><span>${clp(t.total)}</span></div>`;
+  const ok = cot.cliente && cot.items.length && cot.items.every(i => i.precio > 0);
+  const b = $('cotCrear'); if (b) b.disabled = !ok;
+}
+function renderCot() {
+  const body = $('pageBody'); $('pageTitle').textContent = 'Cotización';
+  if (cot.done) {
+    const d = cot.done;
+    body.innerHTML = `<div class="cot"><div class="ok-big"><div>✅ Cotización creada en Bsale</div><div class="n">N° ${esc(d.numero)}</div><div style="color:var(--ink-soft);margin-top:4px">Total ${clp(d.total)} · ${esc(cot.cliente ? cot.cliente.nombre : '')}</div></div>
+      <div class="cot-form">${d.pdf ? `<a class="btn-sec" style="text-align:center;text-decoration:none;display:block" href="${esc(d.pdf)}" target="_blank" rel="noopener">📄 Ver PDF</a>` : ''}
+      ${d.url ? `<button class="btn-copy" onclick="cotCompartir()">📤 Compartir link</button>` : ''}
+      <button class="btn-wsp" style="background:var(--accent)" onclick="cotNueva()">＋ Nueva cotización</button></div></div>`;
+    return;
+  }
+  if (!cot.items.length) {
+    body.innerHTML = `<div class="cot"><div class="empty">Aún no hay productos.<br>Abre un producto y presiona <b>Agregar a cotización</b>.</div></div>`; return;
+  }
+  const items = cot.items.map((it, i) => {
+    const p = byCode[it.codigo.toUpperCase()], st = p && !vacio(p['Stock']) ? Number(p['Stock']) : null;
+    return `<div class="cot-item"><div class="nm">${esc(it.codigo)} · ${esc(it.nombre)}</div>
+      <div class="sub">${st === null ? '' : st > 0 ? 'Stock: ' + st : '⚠️ Sin stock'}</div>
+      <div class="cot-row"><div class="qty"><button onclick="cotQty(${i},-1)">−</button><span>${it.cantidad}</span><button onclick="cotQty(${i},1)">+</button></div>
+      <input class="grow" type="text" inputmode="numeric" placeholder="Precio unitario" value="${it.precio ? it.precio.toLocaleString('es-CL') : ''}" oninput="cotPrecio(${i},this)">
+      <div class="seg"><button class="${it.iva === 'mas' ? 'on' : ''}" onclick="cotIva(${i},'mas')">+ IVA</button><button class="${it.iva === 'inc' ? 'on' : ''}" onclick="cotIva(${i},'inc')">IVA incl.</button></div>
+      <button class="cot-del" onclick="cotDel(${i})">Quitar</button></div></div>`;
+  }).join('');
+  body.innerHTML = `<div class="cot"><h3>Productos</h3>${items}
+    <h3>Cliente</h3><div class="cot-card" id="cotCliente"></div>
+    <h3>Resumen</h3><div class="cot-card" id="cotTot"></div>
+    <div class="cot-form"><div class="err" id="cotErr"></div>
+    <button class="btn-wsp" id="cotCrear" style="background:var(--accent)" onclick="cotCrear()" disabled>🧾 Crear cotización en Bsale</button>
+    <button class="btn-ghost" onclick="cotNueva(true)">Vaciar cotización</button></div></div>`;
+  renderCotCliente(); cotTotales();
+}
+function renderCotCliente() {
+  const el = $('cotCliente'); if (!el) return;
+  if (cot.cliente) {
+    el.innerHTML = `<div style="font-weight:700">${esc(cot.cliente.nombre)}</div><div style="font-size:12.5px;color:var(--ink-soft)">${esc(cot.cliente.rut)}</div><button class="cot-del" style="margin:8px 0 0" onclick="cotCambiarCliente()">Cambiar cliente</button>`;
+  } else {
+    el.innerHTML = `<div class="cot-row"><input class="grow" type="text" id="cotRut" placeholder="RUT del cliente (ej: 12.345.678-9)" autocomplete="off"><button class="mini-btn" style="padding:11px 14px" onclick="cotBuscarCliente()">Buscar</button></div><div id="cotCliMsg" style="margin-top:8px"></div>`;
+  }
+  cotTotales();
+}
+function cotCambiarCliente() { cot.cliente = null; cot.rid = ''; saveCot(); renderCotCliente(); }
+async function cotBuscarCliente() {
+  const rut = ($('cotRut').value || '').trim(); if (!rut) return;
+  const m = $('cotCliMsg'); m.innerHTML = '<span style="color:var(--ink-soft)">Buscando…</span>';
+  try {
+    const r = await postApi({ a: 'cliente', rut });
+    if (!r.ok) { m.innerHTML = `<span class="err">${r.error === 'clave' ? 'Clave inválida. Vuelve a ingresarla con el candado.' : r.error === 'bloqueado' ? 'Demasiados intentos. Espera 10 min.' : esc(r.error)}</span>`; return; }
+    if (r.existe) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); return; }
+    m.innerHTML = `<div style="font-size:13px;margin-bottom:6px">No existe en Bsale. Créalo con estos datos:</div>
+      <div class="cot-form" style="margin-top:0"><input type="text" id="ncNombre" placeholder="Razón social / Nombre *"><input type="text" id="ncGiro" placeholder="Giro"><input type="text" id="ncDir" placeholder="Dirección"><input type="text" id="ncEmail" placeholder="Correo"><input type="text" id="ncTel" placeholder="Teléfono">
+      <button class="btn-sec" id="ncBtn" onclick="cotCrearCliente('${esc(r.rut)}')">Crear cliente</button></div>`;
+  } catch (e) { m.innerHTML = '<span class="err">Sin conexión. Intenta de nuevo.</span>'; }
+}
+async function cotCrearCliente(rut) {
+  const g = id => ($(id).value || '').trim();
+  if (!g('ncNombre')) { toast('Falta la razón social'); return; }
+  const b = $('ncBtn'); b.disabled = true; b.textContent = 'Creando…';
+  try {
+    const r = await postApi({ a: 'crearcliente', rut, nombre: g('ncNombre'), giro: g('ncGiro'), direccion: g('ncDir'), email: g('ncEmail'), telefono: g('ncTel') });
+    if (r.ok) { cot.cliente = r.cliente; saveCot(); renderCotCliente(); toast('Cliente creado en Bsale'); }
+    else { b.disabled = false; b.textContent = 'Crear cliente'; $('cotCliMsg').insertAdjacentHTML('beforeend', `<div class="err">${esc(r.error)}</div>`); }
+  } catch (e) { b.disabled = false; b.textContent = 'Crear cliente'; toast('Sin conexión'); }
+}
+async function cotCrear() {
+  const b = $('cotCrear'), err = $('cotErr'); err.textContent = '';
+  b.disabled = true; b.textContent = '⏳ Creando en Bsale…';
+  if (!cot.rid) { cot.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveCot(); }
+  try {
+    const r = await postApi({ a: 'cotizar', rid: cot.rid, clienteId: cot.cliente.id, items: cot.items.map(i => ({ codigo: i.codigo, cantidad: i.cantidad, precio: i.precio, iva: i.iva })) });
+    if (r.ok) { cot.done = r; saveCot(); refreshCotUI(); renderCot(); }
+    else { err.textContent = r.error === 'clave' ? 'Clave inválida. Vuelve a ingresarla con el candado.' : r.error; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
+  } catch (e) { err.textContent = 'No se pudo confirmar (sin conexión). Revisa en Bsale si se creó antes de reintentar.'; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
+}
+function cotNueva(confirmar) {
+  if (confirmar && !confirm('¿Vaciar la cotización?')) return;
+  cot = cotVacia(); saveCot(); refreshCotUI(); renderCot();
+}
+async function cotCompartir() {
+  const d = cot.done, texto = `Cotización N° ${d.numero} – Colderman`;
+  try { if (navigator.share) await navigator.share({ title: texto, text: texto, url: d.url }); else window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + d.url), '_blank'); } catch (e) {}
+}
+
 /* ---------- lo más buscado (solo con clave) ---------- */
 function openRanking() { push({ v: 'page', kind: 'rank' }); }
 function renderPage(e) {
+  if (e.kind === 'cot') { renderCot(); refreshCotUI(); return; }
   $('pageTitle').textContent = 'Lo más buscado';
   $('pageBody').innerHTML = '<div class="loading">Cargando…</div>';
   loadRanking();
