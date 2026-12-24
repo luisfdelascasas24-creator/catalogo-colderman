@@ -336,6 +336,10 @@ body {
 .tag-new { background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 100px; margin-left: 6px; }
 .cot input.up, #cotCliMsg input { text-transform: none; }
 #ncNombre, #ncGiro, #ncDir, #ncComuna, #ncCiudad { text-transform: uppercase; }
+.cot input.sm { width: 92px; flex: none; }
+.cot textarea { width: 100%; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; font-family: inherit; resize: vertical; }
+.ult { font-size: 12px; color: var(--accent-deep); font-weight: 600; margin: -4px 0 8px; }
+.ult button { background: #FFF4EC; border: 1px solid #FFD2B5; color: var(--accent-deep); border-radius: 100px; font-size: 11.5px; font-weight: 700; padding: 3px 9px; margin-left: 6px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -806,14 +810,20 @@ async function shareEverything() {
 
 
 /* ---------- cotización (se crea en Bsale) ---------- */
-const cotVacia = () => ({ items: [], cliente: null, rid: '', done: null });
+const cotVacia = () => ({ items: [], cliente: null, rid: '', done: null, desc: '', obs: '' });
 let cot = Object.assign(cotVacia(), lsGet('cot', {}));
 const saveCot = () => lsSet('cot', cot);
 const cotActiva = () => !!(CFG.webAppUrl && lsGet('clave', ''));
 function neto(it) { return Math.round(it.iva === 'inc' ? it.precio / 1.19 : it.precio); } // siempre pesos enteros
+function descDe(it) {
+  const d = (it.desc !== undefined && it.desc !== null && it.desc !== '') ? Number(it.desc) : Number(cot.desc || 0);
+  return Math.min(100, Math.max(0, d || 0));
+}
 function totalesCot() {
-  const n = cot.items.reduce((a, it) => a + neto(it) * it.cantidad, 0);
-  return { neto: Math.round(n), iva: Math.round(n * 0.19), total: Math.round(n * 1.19) };
+  let n = 0;
+  cot.items.forEach(it => { n += Math.round(neto(it) * it.cantidad * (1 - descDe(it) / 100)); });
+  const iva = Math.round(n * 0.19);
+  return { neto: n, iva: iva, total: n + iva };
 }
 function postApi(d) {
   d.k = lsGet('clave', '');
@@ -847,6 +857,35 @@ function cotPrecio(i, el) {
   const n = parseInt(el.value.replace(/\D/g, ''), 10) || 0;
   cot.items[i].precio = n; cot.rid = ''; el.value = n ? n.toLocaleString('es-CL') : ''; saveCot(); cotTotales();
 }
+const numPct = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? '' : Math.min(100, Math.max(0, n)); };
+function cotDescGlobal(el) { cot.desc = numPct(el.value); cot.rid = ''; saveCot(); cotTotales(); }
+function cotDescItem(i, el) { const n = numPct(el.value); if (n === '') delete cot.items[i].desc; else cot.items[i].desc = n; cot.rid = ''; saveCot(); cotTotales(); }
+function cotObs(el) { cot.obs = el.value; cot.rid = ''; saveCot(); }
+
+/* último precio cotizado a este cliente (se aprende de las cotizaciones hechas desde la app) */
+let ultPrecios = {}, ultPara = null;
+async function cargarUltimos() {
+  if (!cot.cliente || !cot.items.length || !cotActiva()) return;
+  const id = cot.cliente.id; ultPara = id;
+  try {
+    const r = await postApi({ a: 'ultimosprecios', clienteId: id, codigos: cot.items.map(i => i.codigo) });
+    if (r.ok && cot.cliente && cot.cliente.id === id) { ultPrecios = r.precios || {}; pintarUltimos(); }
+  } catch (e) {}
+}
+function pintarUltimos() {
+  if (!cot.cliente) return;
+  if (ultPara !== cot.cliente.id) { cargarUltimos(); return; }
+  cot.items.forEach((it, i) => {
+    const el = $('ult' + i), u = ultPrecios[String(it.codigo).toUpperCase()];
+    if (!el) return;
+    if (u && !(u.precio === it.precio && u.iva === it.iva)) el.innerHTML = `Último precio a este cliente: ${clp(u.precio)} ${u.iva === 'inc' ? 'IVA incl.' : '+ IVA'}<button onclick="usarUltimo(${i})">Usar</button>`;
+    else el.innerHTML = '';
+  });
+}
+function usarUltimo(i) {
+  const u = ultPrecios[String(cot.items[i].codigo).toUpperCase()]; if (!u) return;
+  cot.items[i].precio = u.precio; cot.items[i].iva = u.iva; cot.rid = ''; saveCot(); renderCot();
+}
 function cotTotales() {
   const t = totalesCot(), el = $('cotTot'); if (!el) return;
   el.innerHTML = `<div class="cot-tot"><span>Neto</span><span>${clp(t.neto)}</span></div><div class="cot-tot"><span>IVA 19%</span><span>${clp(t.iva)}</span></div><div class="cot-tot big"><span>Total</span><span>${clp(t.total)}</span></div>`;
@@ -873,15 +912,18 @@ function renderCot() {
       <div class="cot-row"><div class="qty"><button onclick="cotQty(${i},-1)">−</button><span>${it.cantidad}</span><button onclick="cotQty(${i},1)">+</button></div>
       <input class="grow" type="text" inputmode="numeric" placeholder="Precio unitario" value="${it.precio ? it.precio.toLocaleString('es-CL') : ''}" oninput="cotPrecio(${i},this)">
       <div class="seg"><button class="${it.iva === 'mas' ? 'on' : ''}" onclick="cotIva(${i},'mas')">+ IVA</button><button class="${it.iva === 'inc' ? 'on' : ''}" onclick="cotIva(${i},'inc')">IVA incl.</button></div>
-      <button class="cot-del" onclick="cotDel(${i})">Quitar</button></div></div>`;
+      <input class="sm" type="text" inputmode="decimal" placeholder="Dcto ${cot.desc || 0}%" value="${it.desc !== undefined && it.desc !== null && it.desc !== '' ? esc(it.desc) : ''}" oninput="cotDescItem(${i},this)">
+      <button class="cot-del" onclick="cotDel(${i})">Quitar</button></div><div class="ult" id="ult${i}"></div></div>`;
   }).join('');
-  body.innerHTML = `<div class="cot"><h3>Productos</h3>${items}
+  body.innerHTML = `<div class="cot"><h3>Productos <small style="font-weight:400;color:#999;font-size:11px">v7b</small></h3>${items}
     <h3>Cliente</h3><div class="cot-card" id="cotCliente"></div>
+    <h3>Descuento y observaciones</h3><div class="cot-card"><div class="cot-row" style="margin-bottom:10px"><span style="font-size:13.5px;font-weight:600">Descuento general</span><input class="sm" style="margin-left:auto" type="text" inputmode="decimal" placeholder="0 %" value="${esc(cot.desc || '')}" oninput="cotDescGlobal(this)"></div>
+      <textarea rows="2" maxlength="300" placeholder="Observaciones (ej: pago contra entrega, válida 7 días)" oninput="cotObs(this)">${esc(cot.obs || '')}</textarea></div>
     <h3>Resumen</h3><div class="cot-card" id="cotTot"></div>
     <div class="cot-form"><div class="err" id="cotErr"></div>
     <button class="btn-wsp" id="cotCrear" style="background:var(--accent)" onclick="cotCrear()" disabled>🧾 Crear cotización en Bsale</button>
     <button class="btn-ghost" onclick="cotNueva(true)">Vaciar cotización</button></div></div>`;
-  renderCotCliente(); cotTotales();
+  renderCotCliente(); cotTotales(); pintarUltimos();
 }
 let clientes = lsGet('clientes', { ts: 0, lista: [] }), clientesIdx = [], clientesBusy = false;
 function indexarClientes() {
@@ -911,7 +953,7 @@ async function cargarClientes(forzar) {
 function renderCotCliente() {
   const el = $('cotCliente'); if (!el) return;
   if (cot.cliente) {
-    el.innerHTML = `<div style="font-weight:700">${esc(cot.cliente.nombre)}</div><div style="font-size:12.5px;color:var(--ink-soft)">${esc(cot.cliente.rut)}</div><button class="cot-del" style="margin:8px 0 0" onclick="cotCambiarCliente()">Cambiar cliente</button>`;
+    el.innerHTML = `<div style="font-weight:700">${esc(cot.cliente.nombre)}</div><div style="font-size:12.5px;color:var(--ink-soft)">${esc(cot.cliente.rut)}</div><div class="cot-row" style="margin-top:8px"><button class="cot-del" style="margin:0" onclick="cotCambiarCliente()">Cambiar cliente</button><button class="cot-del" style="margin:0 0 0 auto;color:var(--accent-deep)" onclick="abrirEditarCliente()">Editar datos</button></div>`;
   } else {
     el.innerHTML = `<input type="text" id="cotRut" placeholder="Escribe el nombre o RUT del cliente" autocomplete="off" oninput="cotFiltrar()"><div id="cotSug"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span id="cotCliEstado" style="font-size:12px;color:var(--ink-soft)"></span><button class="cot-del" style="margin:0" onclick="cotBuscarCliente()">¿No aparece? Buscar o crear por RUT</button></div>
@@ -936,9 +978,45 @@ function cotFiltrar() {
 }
 function cotElegir(id) {
   const c = clientesIdx.find(x => x.id === id); if (!c) return;
-  cot.cliente = { id: c.id, rut: c.rut, nombre: c.nombre }; cot.rid = ''; saveCot(); renderCotCliente();
+  cot.cliente = { id: c.id, rut: c.rut, nombre: c.nombre }; cot.rid = ''; saveCot(); renderCotCliente(); pintarUltimos();
 }
-function cotCambiarCliente() { cot.cliente = null; cot.rid = ''; saveCot(); renderCotCliente(); }
+async function abrirEditarCliente() {
+  $('modalRoot').innerHTML = '<div class="modal"><div class="modal-card"><h3>Datos del cliente</h3><p>Cargando…</p></div></div>';
+  try {
+    const r = await postApi({ a: 'cliente', rut: cot.cliente.rut });
+    if (!r.ok || !r.existe) { closeModal(); toast('No pude leer el cliente.'); return; }
+    const c = r.cliente, v = x => esc(c[x] || '');
+    $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card" style="max-width:380px;max-height:92vh;overflow:auto">
+      <h3>Editar cliente</h3><p>${esc(c.nombre)} · ${esc(c.rut)}</p>
+      <input type="text" id="ecGiro" placeholder="Giro *" value="${v('giro')}" oninput="ecValidar()" style="text-transform:uppercase">
+      <input type="text" id="ecDir" placeholder="Dirección *" value="${v('direccion')}" oninput="ecValidar()" style="text-transform:uppercase">
+      <input type="text" id="ecComuna" placeholder="Comuna *" value="${v('comuna')}" oninput="ecValidar()" style="text-transform:uppercase">
+      <input type="text" id="ecCiudad" placeholder="Ciudad *" value="${v('ciudad')}" oninput="ecValidar()" style="text-transform:uppercase">
+      <input type="text" id="ecEmail" placeholder="Correo *" value="${v('email')}" oninput="ecValidar()">
+      <input type="text" id="ecTel" placeholder="Teléfono *" value="${v('telefono')}" oninput="ecValidar()">
+      <div class="err" id="ecFalta"></div>
+      <button class="btn-wsp" id="ecBtn" style="background:var(--accent)" onclick="guardarEditarCliente(${c.id})" disabled>Guardar cambios</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`;
+    ecValidar();
+  } catch (e) { closeModal(); toast('Sin conexión'); }
+}
+function ecValidar() {
+  const campos = [['ecGiro', 'Giro'], ['ecDir', 'Dirección'], ['ecComuna', 'Comuna'], ['ecCiudad', 'Ciudad'], ['ecEmail', 'Correo'], ['ecTel', 'Teléfono']];
+  const falta = campos.filter(([id]) => !($(id).value || '').trim()).map(x => x[1]);
+  const mailMal = ($('ecEmail').value || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('ecEmail').value.trim());
+  $('ecFalta').textContent = falta.length ? 'Falta completar: ' + falta.join(', ') : (mailMal ? 'El correo no parece válido.' : '');
+  $('ecBtn').disabled = falta.length > 0 || !!mailMal;
+}
+async function guardarEditarCliente(id) {
+  const g = x => ($(x).value || '').trim(), b = $('ecBtn');
+  b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const r = await postApi({ a: 'editarcliente', clienteId: id, giro: g('ecGiro'), direccion: g('ecDir'), comuna: g('ecComuna'), ciudad: g('ecCiudad'), email: g('ecEmail'), telefono: g('ecTel') });
+    if (r.ok) { closeModal(); toast('Datos del cliente actualizados'); }
+    else { b.disabled = false; b.textContent = 'Guardar cambios'; $('ecFalta').textContent = r.error || 'No se pudo guardar.'; }
+  } catch (e) { b.disabled = false; b.textContent = 'Guardar cambios'; $('ecFalta').textContent = 'Sin conexión.'; }
+}
+function cotCambiarCliente() { cot.cliente = null; ultPara = null; ultPrecios = {}; cot.rid = ''; saveCot(); renderCotCliente(); pintarUltimos(); }
 async function cotBuscarCliente() {
   const rut = ($('cotRut').value || '').trim(); if (!rut) { toast('Escribe el RUT arriba'); return; }
   const m = $('cotCliMsg'); m.innerHTML = '<span style="color:var(--ink-soft)">Buscando…</span>';
@@ -1019,9 +1097,18 @@ function mostrarFormCliente(rut, d) {
   const v = x => esc(d[x] || '');
   const aviso = rut && !validarRut(rut) ? '<div class="err">⚠️ Este RUT no parece válido (revisa el dígito verificador).</div>' : '';
   m.innerHTML = `<div style="font-size:13px;margin:6px 0">${d.nombre || d.rut ? 'Revisa los datos y crea el cliente:' : 'No existe en Bsale. Créalo con estos datos:'}</div>${aviso}
-    <div class="cot-form" style="margin-top:0"><input type="text" id="ncRut" placeholder="RUT *" value="${esc(rut || '')}"><input type="text" id="ncNombre" placeholder="Nombre / Razón social *" value="${v('nombre')}"><input type="text" id="ncGiro" placeholder="Giro" value="${v('giro')}"><input type="text" id="ncDir" placeholder="Dirección" value="${v('direccion')}"><input type="text" id="ncComuna" placeholder="Comuna" value="${v('comuna')}"><input type="text" id="ncCiudad" placeholder="Ciudad" value="${v('ciudad')}"><input type="text" id="ncEmail" placeholder="Correo" value="${v('email')}"><input type="text" id="ncTel" placeholder="Teléfono" value="${v('telefono')}">
-    <button class="btn-sec" id="ncBtn" onclick="cotCrearCliente()">Crear cliente</button></div>`;
+    <div class="cot-form" style="margin-top:0"><input type="text" id="ncRut" placeholder="RUT *" value="${esc(rut || '')}" oninput="ncValidar()"><input type="text" id="ncNombre" placeholder="Nombre / Razón social *" value="${v('nombre')}" oninput="ncValidar()"><input type="text" id="ncGiro" placeholder="Giro *" value="${v('giro')}" oninput="ncValidar()"><input type="text" id="ncDir" placeholder="Dirección *" value="${v('direccion')}" oninput="ncValidar()"><input type="text" id="ncComuna" placeholder="Comuna *" value="${v('comuna')}" oninput="ncValidar()"><input type="text" id="ncCiudad" placeholder="Ciudad *" value="${v('ciudad')}" oninput="ncValidar()"><input type="text" id="ncEmail" placeholder="Correo *" value="${v('email')}" oninput="ncValidar()"><input type="text" id="ncTel" placeholder="Teléfono *" value="${v('telefono')}" oninput="ncValidar()">
+    <div class="err" id="ncFalta"></div>
+    <button class="btn-sec" id="ncBtn" onclick="cotCrearCliente()" disabled>Crear cliente</button></div>`;
+  ncValidar();
   m.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+const NC_CAMPOS = [['ncRut', 'RUT'], ['ncNombre', 'Nombre'], ['ncGiro', 'Giro'], ['ncDir', 'Dirección'], ['ncComuna', 'Comuna'], ['ncCiudad', 'Ciudad'], ['ncEmail', 'Correo'], ['ncTel', 'Teléfono']];
+function ncValidar() {
+  const falta = NC_CAMPOS.filter(([id]) => !($(id).value || '').trim()).map(x => x[1]);
+  const mailMal = ($('ncEmail').value || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('ncEmail').value.trim());
+  $('ncFalta').textContent = falta.length ? 'Falta completar: ' + falta.join(', ') : (mailMal ? 'El correo no parece válido.' : '');
+  $('ncBtn').disabled = falta.length > 0 || !!mailMal;
 }
 async function cotCrearCliente() {
   const g = id => ($(id).value || '').trim();
@@ -1040,7 +1127,7 @@ async function cotCrear() {
   b.disabled = true; b.textContent = '⏳ Creando en Bsale…';
   if (!cot.rid) { cot.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveCot(); }
   try {
-    const r = await postApi({ a: 'cotizar', rid: cot.rid, clienteId: cot.cliente.id, clienteRut: cot.cliente.rut, clienteNombre: cot.cliente.nombre, items: cot.items.map(i => ({ codigo: i.codigo, cantidad: i.cantidad, precio: i.precio, iva: i.iva })) });
+    const r = await postApi({ a: 'cotizar', rid: cot.rid, clienteId: cot.cliente.id, clienteRut: cot.cliente.rut, clienteNombre: cot.cliente.nombre, observacion: cot.obs || '', items: cot.items.map(i => ({ codigo: i.codigo, cantidad: i.cantidad, precio: i.precio, iva: i.iva, descuento: descDe(i) })) });
     if (r.ok) { cot.done = r; saveCot(); refreshCotUI(); renderCot(); }
     else { err.textContent = r.error === 'clave' ? 'Clave inválida. Vuelve a ingresarla con el candado.' : r.error; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
   } catch (e) { err.textContent = 'No se pudo confirmar (sin conexión). Revisa en Bsale si se creó antes de reintentar.'; b.textContent = '🧾 Crear cotización en Bsale'; cotTotales(); }
@@ -1088,7 +1175,7 @@ async function revisarFacturas(silencioso) {
     const r = await postApi({ a: 'facturas', todas: factTodas });
     if (!r.ok) return;
     const antes = new Set(facturas.map(f => f.id));
-    facturas = r.facturas;
+    facturas = Array.isArray(r.facturas) ? r.facturas : [];
     actualizarFactBtn();
     const nuevas = factNuevas().filter(f => !antes.has(f.id));
     if (!silencioso && nuevas.length && antes.size >= 0) mostrarBannerFactura(nuevas[0], nuevas.length);
